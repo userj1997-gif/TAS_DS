@@ -420,8 +420,8 @@ def health() -> dict[str, Any]:
     metrics = art.get("metrics", {})
     return {
         "status": "ok",
-        "model_name": art.get("model_name", "Active Ensemble (XGB + DT)"),
-        "model_full_name": art.get("model_full_name", "XGBoost + Decision Tree (Bobot 30:70)"),
+        "model_name": art.get("model_name", "XGBoost (Tuning)"),
+        "model_full_name": art.get("model_full_name", "XGBoost Classifier (Tuning: lr=0.1, depth=3, n_est=200)"),
         "accuracy_pct": round(float(metrics.get("accuracy", 0.9309)) * 100, 2),
         "metrics": metrics,
         "threshold": float(art.get("threshold", 0.5)),
@@ -469,8 +469,8 @@ def predict(req: PredictRequest) -> dict[str, Any]:
             "probability_pct": prob_pct,
             "threshold": threshold,
             "latency_ms": latency_ms,
-            "model_name": art.get("model_name", "Active Ensemble (XGB + DT)"),
-            "model_full_name": art.get("model_full_name", "XGBoost + Decision Tree (Bobot 30:70)"),
+            "model_name": art.get("model_name", "XGBoost (Tuning)"),
+            "model_full_name": art.get("model_full_name", "XGBoost Classifier (Tuning: lr=0.1, depth=3, n_est=200)"),
             "input": req.model_dump(),
             **clinical,
         }
