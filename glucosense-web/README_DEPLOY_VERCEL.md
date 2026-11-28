@@ -11,7 +11,7 @@ glucosense-web/
 ├── api/
 │   └── predict.py                          # Vercel Python Serverless (FastAPI: GET /api/health, POST /api/predict)
 ├── models/
-│   └── glucosense_grand_champion.joblib    # Model pemenang Active Ensemble (XGBoost + Decision Tree 30:70, ~41 KB)
+│   └── glucosense_grand_champion.joblib    # Model XGBoost (Tuning: lr=0.1, depth=3, n_est=200, ~36 KB)
 ├── public/
 │   ├── index.html                          # 5 Tampilan UI Final (00, 01A, 01B, 01C A4 PDF, 02 Analitik & Riwayat)
 │   ├── styles.css                          # Sistem desain GlucoSense + @media print A4 presisi

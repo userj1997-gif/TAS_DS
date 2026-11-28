@@ -31,10 +31,10 @@ let chart1Mode = "corr";
 let chart3Mode = "age";
 let previewDebounce = null;
 let healthInfo = {
-  model_name: "Active Ensemble (XGB + DT)",
-  model_full_name: "XGBoost + Decision Tree (Bobot 30:70)",
-  accuracy_pct: 93.11,
-  metrics: { accuracy: 0.9311, precision: 0.5743, recall: 0.8473, f1_score: 0.6846, roc_auc: 0.9753, pr_auc: 0.8781 },
+  model_name: "XGBoost (Tuning)",
+  model_full_name: "XGBoost Classifier (Tuning: lr=0.1, depth=3, n_est=200)",
+  accuracy_pct: 92.32,
+  metrics: { accuracy: 0.9232, precision: 0.5395, recall: 0.8827, f1_score: 0.6696, roc_auc: 0.9781, pr_auc: 0.8851 },
 };
 
 // ==================== STORAGE HELPERS ====================

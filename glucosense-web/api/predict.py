@@ -58,8 +58,8 @@ def load_artifact() -> dict[str, Any]:
     else:
         _ARTIFACT = {
             "model": loaded,
-            "model_name": "Active Ensemble (XGB + DT)",
-            "model_full_name": "XGBoost + Decision Tree (Bobot 30:70)",
+            "model_name": "XGBoost (Tuning)",
+            "model_full_name": "XGBoost Classifier (Tuning: lr=0.1, depth=3, n_est=200)",
             "threshold": 0.5,
             "features": [
                 "gender",
@@ -72,12 +72,12 @@ def load_artifact() -> dict[str, Any]:
                 "blood_glucose_level",
             ],
             "metrics": {
-                "accuracy": 0.9309,
-                "precision": 0.5734,
-                "recall": 0.8473,
-                "f1_score": 0.6840,
-                "roc_auc": 0.9746,
-                "pr_auc": 0.8781,
+                "accuracy": 0.9232,
+                "precision": 0.5395,
+                "recall": 0.8827,
+                "f1_score": 0.6696,
+                "roc_auc": 0.9781,
+                "pr_auc": 0.8851,
             },
         }
     return _ARTIFACT
