@@ -1,8 +1,8 @@
 /* ============================================================
-   GlucoSense AI — Frontend SPA Controller (Views 00, 01A, 01B, 01C, 02)
+   GlucoSense — Frontend SPA Controller (Views 00, 01A, 01B, 01C, 02)
    ============================================================ */
 
-const STORAGE_KEY = "glucosense_screening_history_v1";
+const STORAGE_KEY = "glucosense_screening_history_v2";
 const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 72; // r=72 -> 452.389
 
 const SMOKE_LABELS = {
@@ -14,159 +14,11 @@ const SMOKE_LABELS = {
   "No Info": "Tidak Ada Info",
 };
 
-// Initial seed records matching Figma 00 & 02 designs when localStorage is empty
-const SEED_HISTORY = [
-  {
-    id: "GS-2026-0842",
-    timestamp: "2026-11-25T21:20:00",
-    dateShort: "25 Nov 2026",
-    dateTime: "25 Nov 2026, 21:20",
-    dateBullet: "25 Nov 2026 • 21:20",
-    dateFull: "25 November 2026, 21:20 WIB",
-    model_name: "Active Ensemble (XGB + DT)",
-    probability_pct: 84.2,
-    prediction: 1,
-    risk_tier: "high",
-    risk_badge: "TERINDIKASI DIABETES — RISIKO TINGGI",
-    short_status: "Risiko Tinggi (84.2%)",
-    advice_pill: "Saran: Segera Konsultasi Dokter",
-    summary:
-      "Profil klinis menunjukkan indikasi kuat risiko Diabetes Melitus yang dipicu oleh lonjakan kadar HbA1c, gula darah tinggi, serta kategori BMI obesitas.",
-    conclusion_note:
-      "Kombinasi HbA1c (7.8%) dan Gula Darah (220 mg/dL) berada di atas ambang klinis diabetes sehingga mendominasi skor prediksi.",
-    triggers: ["HbA1c ≥ 6.5%", "Gula Darah ≥ 200 mg/dL", "BMI Obesitas"],
-    input: {
-      gender: "Male",
-      age: 62,
-      hypertension: 1,
-      heart_disease: 0,
-      smoking_history: "former",
-      bmi: 31.4,
-      HbA1c_level: 7.8,
-      blood_glucose_level: 220,
-    },
-  },
-  {
-    id: "GS-2026-0839",
-    timestamp: "2026-11-24T14:15:00",
-    dateShort: "24 Nov 2026",
-    dateTime: "24 Nov 2026, 14:15",
-    dateBullet: "24 Nov 2026 • 14:15",
-    dateFull: "24 November 2026, 14:15 WIB",
-    model_name: "Active Ensemble (XGB + DT)",
-    probability_pct: 38.5,
-    prediction: 0,
-    risk_tier: "medium",
-    risk_badge: "WASPADA — RISIKO SEDANG (PRADIABETES)",
-    short_status: "Risiko Sedang (38.5%)",
-    advice_pill: "Saran: Pantau Berkala & Cek Lab",
-    summary:
-      "Profil klinis menunjukkan indikasi risiko sedang yang berada di zona kewaspadaan. Perbaikan pola makan dan pemantauan berkala sangat disarankan.",
-    conclusion_note:
-      "Nilai HbA1c (6.6%) dan Gula Darah (140 mg/dL) menempatkan profil di zona waspada; intervensi gaya hidup dini sangat efektif.",
-    triggers: ["HbA1c ≥ 6.5%", "Gula Darah ≥ 140 mg/dL", "BMI Overweight"],
-    input: {
-      gender: "Female",
-      age: 54,
-      hypertension: 0,
-      heart_disease: 0,
-      smoking_history: "never",
-      bmi: 27.8,
-      HbA1c_level: 6.6,
-      blood_glucose_level: 140,
-    },
-  },
-  {
-    id: "GS-2026-0831",
-    timestamp: "2026-11-20T09:40:00",
-    dateShort: "20 Nov 2026",
-    dateTime: "20 Nov 2026, 09:40",
-    dateBullet: "20 Nov 2026 • 09:40",
-    dateFull: "20 November 2026, 09:40 WIB",
-    model_name: "Active Ensemble (XGB + DT)",
-    probability_pct: 16.2,
-    prediction: 0,
-    risk_tier: "low",
-    risk_badge: "TIDAK DIABETES — RISIKO RENDAH",
-    short_status: "Risiko Rendah (16.2%)",
-    advice_pill: "Saran: Pertahankan Gaya Hidup Sehat",
-    summary:
-      "Profil klinis saat ini berada di bawah ambang risiko diabetes (50%). Pertahankan pola makan seimbang dan aktivitas fisik rutin.",
-    conclusion_note:
-      "Indikator utama HbA1c (5.0%) berada di rentang normal sehingga skor probabilitas risiko diabetes tergolong rendah.",
-    triggers: ["Gula Darah ≥ 140 mg/dL"],
-    input: {
-      gender: "Female",
-      age: 36,
-      hypertension: 0,
-      heart_disease: 0,
-      smoking_history: "never",
-      bmi: 23.1,
-      HbA1c_level: 5.0,
-      blood_glucose_level: 155,
-    },
-  },
-  {
-    id: "GS-2026-0824",
-    timestamp: "2026-11-18T16:05:00",
-    dateShort: "18 Nov 2026",
-    dateTime: "18 Nov 2026, 16:05",
-    dateBullet: "18 Nov 2026 • 16:05",
-    dateFull: "18 November 2026, 16:05 WIB",
-    model_name: "Active Ensemble (XGB + DT)",
-    probability_pct: 79.4,
-    prediction: 1,
-    risk_tier: "high",
-    risk_badge: "TERINDIKASI DIABETES — RISIKO TINGGI",
-    short_status: "Risiko Tinggi (79.4%)",
-    advice_pill: "Saran: Segera Konsultasi Dokter",
-    summary:
-      "Profil klinis menunjukkan indikasi kuat risiko Diabetes Melitus yang dipicu oleh lonjakan kadar HbA1c dan gula darah tinggi.",
-    conclusion_note:
-      "Kombinasi HbA1c (7.2%) dan Gula Darah (205 mg/dL) berada di atas ambang klinis diabetes.",
-    triggers: ["HbA1c ≥ 6.5%", "Gula Darah ≥ 200 mg/dL", "Hipertensi"],
-    input: {
-      gender: "Male",
-      age: 58,
-      hypertension: 1,
-      heart_disease: 0,
-      smoking_history: "former",
-      bmi: 29.6,
-      HbA1c_level: 7.2,
-      blood_glucose_level: 205,
-    },
-  },
-  {
-    id: "GS-2026-0815",
-    timestamp: "2026-11-15T10:30:00",
-    dateShort: "15 Nov 2026",
-    dateTime: "15 Nov 2026, 10:30",
-    dateBullet: "15 Nov 2026 • 10:30",
-    dateFull: "15 November 2026, 10:30 WIB",
-    model_name: "Active Ensemble (XGB + DT)",
-    probability_pct: 8.1,
-    prediction: 0,
-    risk_tier: "low",
-    risk_badge: "TIDAK DIABETES — RISIKO RENDAH",
-    short_status: "Risiko Rendah (8.1%)",
-    advice_pill: "Saran: Pertahankan Gaya Hidup Sehat",
-    summary:
-      "Seluruh indikator klinis utama berada dalam rentang normal. Pertahankan gaya hidup sehat dan pemeriksaan rutin.",
-    conclusion_note:
-      "HbA1c (5.2%), Gula Darah (110 mg/dL), dan BMI (21.4) seluruhnya berada dalam batas ideal.",
-    triggers: ["Indikator Terkendali"],
-    input: {
-      gender: "Female",
-      age: 29,
-      hypertension: 0,
-      heart_disease: 0,
-      smoking_history: "never",
-      bmi: 21.4,
-      HbA1c_level: 5.2,
-      blood_glucose_level: 110,
-    },
-  },
-];
+// Start with clean empty history so user tests real predictions
+const SEED_HISTORY = [];
+
+// Optional date filter on History page (YYYY-MM-DD, empty = all dates)
+let historyDateFilter = "";
 
 // Global state
 let historyRecords = [];
@@ -191,13 +43,12 @@ function loadHistory() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {
     console.warn("localStorage read failed", e);
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_HISTORY));
-  return [...SEED_HISTORY];
+  return [];
 }
 
 function saveHistory() {
@@ -208,23 +59,31 @@ function saveHistory() {
   }
 }
 
-function formatNowDates() {
+function formatDateFromIso(isoDate) {
   const now = new Date();
+  const parts = (isoDate || now.toISOString().slice(0, 10)).split("-").map(Number);
+  const y = parts[0] || now.getFullYear();
+  const mIdx = (parts[1] || now.getMonth() + 1) - 1;
+  const d = parts[2] || now.getDate();
   const monthsShort = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
   const monthsFull = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-  const d = now.getDate();
-  const ms = monthsShort[now.getMonth()];
-  const mf = monthsFull[now.getMonth()];
-  const y = now.getFullYear();
+  const ms = monthsShort[mIdx] || "Nov";
+  const mf = monthsFull[mIdx] || "November";
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
   return {
-    timestamp: now.toISOString(),
+    timestamp: `${y}-${String(mIdx + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}T${hh}:${mm}:00`,
     dateShort: `${d} ${ms} ${y}`,
     dateTime: `${d} ${ms} ${y}, ${hh}:${mm}`,
     dateBullet: `${d} ${ms} ${y} • ${hh}:${mm}`,
     dateFull: `${d} ${mf} ${y}, ${hh}:${mm} WIB`,
   };
+}
+
+function formatNowDates() {
+  const now = new Date();
+  const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return formatDateFromIso(iso);
 }
 
 function bmiCategory(bmi) {
@@ -278,10 +137,10 @@ function enrichRecord(rec) {
     },
     {
       name: "Gula Darah (Blood Glucose)",
-      target: "< 140 mg/dL",
+      target: "70 – 139 mg/dL",
       value: `${Math.round(inp.blood_glucose_level)} mg/dL`,
-      status: inp.blood_glucose_level >= 200 ? "Tinggi" : inp.blood_glucose_level >= 140 ? "Normal-Tinggi" : "Normal",
-      tone: inp.blood_glucose_level >= 200 ? "danger" : inp.blood_glucose_level >= 140 ? "warn" : "safe",
+      status: inp.blood_glucose_level >= 200 ? "Tinggi" : inp.blood_glucose_level >= 140 ? "Normal-Tinggi" : inp.blood_glucose_level < 70 ? "Rendah (Hipoglikemia)" : "Normal",
+      tone: inp.blood_glucose_level >= 200 ? "danger" : inp.blood_glucose_level >= 140 || inp.blood_glucose_level < 70 ? "warn" : "safe",
     },
     {
       name: "BMI (Indeks Massa Tubuh)",
@@ -388,14 +247,10 @@ function navigateTo(view) {
 
 // ==================== VIEW 00: HOME ====================
 function renderHome() {
-  const { dateShort } = formatNowDates();
-  document.getElementById("home-today-text").textContent = dateShort;
-  document.getElementById("home-model-acc").textContent = `Akurasi Model ${healthInfo.accuracy_pct}%`;
-  document.getElementById("home-model-name").textContent = healthInfo.model_name;
-
   const latest = historyRecords[0];
   const latestBox = document.getElementById("home-latest-box");
   const latestDate = document.getElementById("home-latest-date");
+  const latestBtn = document.getElementById("home-latest-detail-btn");
 
   if (latest) {
     latestDate.textContent = latest.dateBullet;
@@ -408,13 +263,36 @@ function renderHome() {
         HbA1c ${Number(latest.input.HbA1c_level).toFixed(1)}% &nbsp;|&nbsp; Glukosa ${Math.round(latest.input.blood_glucose_level)} mg/dL &nbsp;|&nbsp; BMI ${Number(latest.input.bmi).toFixed(1)}
       </div>
     `;
+    if (latestBtn) {
+      latestBtn.textContent = "Lihat Detail Hasil →";
+      latestBtn.onclick = openLatestResult;
+    }
+  } else {
+    latestDate.textContent = "Belum ada data";
+    latestBox.innerHTML = `
+      <div class="muted-label" style="padding:6px 0;">
+        Belum ada riwayat skrining tersimpan. Coba lakukan prediksi pertama Anda untuk melihat ringkasan di sini.
+      </div>
+    `;
+    if (latestBtn) {
+      latestBtn.textContent = "Mulai Skrining →";
+      latestBtn.onclick = () => navigateTo("form");
+    }
   }
 
   const tbody = document.getElementById("home-recent-tbody");
-  tbody.innerHTML = historyRecords
-    .slice(0, 3)
-    .map(
-      (r) => `
+  if (historyRecords.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="5" style="text-align:center;color:#647780;padding:24px;">
+          Belum ada riwayat pengecekan. Silakan klik <strong>Mulai Cek Risiko Sekarang</strong> untuk menambahkan data riwayat.
+        </td>
+      </tr>`;
+  } else {
+    tbody.innerHTML = historyRecords
+      .slice(0, 3)
+      .map(
+        (r) => `
       <tr style="cursor:pointer" onclick="openResultById('${r.id}')">
         <td>${r.dateShort}</td>
         <td><strong>${genderId(r.input.gender)}, ${Math.round(r.input.age)} thn</strong></td>
@@ -422,8 +300,9 @@ function renderHome() {
         <td class="td-teal">${Math.round(r.input.blood_glucose_level)} mg/dL</td>
         <td class="text-right"><span class="risk-pill ${riskPillClass(r.risk_tier)}">${r.short_status}</span></td>
       </tr>`
-    )
-    .join("");
+      )
+      .join("");
+  }
 }
 
 function openLatestResult() {
@@ -457,7 +336,7 @@ function syncFormBadges() {
 
   // Slider track fills
   const gluEl = document.getElementById("inp-glucose");
-  const gluPct = ((p.blood_glucose_level - 80) / (300 - 80)) * 100;
+  const gluPct = ((p.blood_glucose_level - 40) / (300 - 40)) * 100;
   gluEl.style.background = `linear-gradient(to right, #0D5C63 ${gluPct}%, #DCE8EA ${gluPct}%)`;
   document.getElementById("form-glu-val").textContent = Math.round(p.blood_glucose_level);
 
@@ -468,6 +347,9 @@ function syncFormBadges() {
   } else if (p.blood_glucose_level >= 140) {
     gluBadge.textContent = "Waspada / Normal-Tinggi";
     gluBadge.className = "status-pill pill-lime";
+  } else if (p.blood_glucose_level < 70) {
+    gluBadge.textContent = "Rendah (Hipoglikemia)";
+    gluBadge.className = "status-pill pill-danger-soft";
   } else {
     gluBadge.textContent = "Normal";
     gluBadge.className = "status-pill pill-safe-soft";
@@ -505,6 +387,9 @@ function syncFormBadges() {
   } else if (p.blood_glucose_level >= 140) {
     mGlu.textContent = "Normal-Tinggi";
     mGlu.className = "mini-badge badge-soft";
+  } else if (p.blood_glucose_level < 70) {
+    mGlu.textContent = "Rendah";
+    mGlu.className = "mini-badge badge-danger";
   } else {
     mGlu.textContent = "Normal";
     mGlu.className = "mini-badge badge-safe";
@@ -617,7 +502,7 @@ async function submitPrediction() {
   const btn = document.getElementById("btn-submit-predict");
   const txt = document.getElementById("btn-submit-text");
   btn.disabled = true;
-  txt.textContent = "Menganalisis dengan GlucoSense AI...";
+  txt.textContent = "Menganalisis dengan GlucoSense...";
 
   try {
     const payload = getFormPayload();
@@ -733,14 +618,13 @@ function openPdfPreview(record) {
           </svg>
         </div>
         <div>
-          <div class="a4-brand-name">GlucoSense AI</div>
+          <div class="a4-brand-name">GlucoSense</div>
           <div class="a4-brand-sub">Laporan Hasil Skrining Risiko Diabetes Melitus</div>
         </div>
       </div>
       <div class="a4-meta">
         <div><strong>ID Laporan: #${rec.id}</strong></div>
         <div>Tanggal Cetak: ${rec.dateFull || rec.dateTime}</div>
-        <div class="a4-model">Model AI: ${rec.model_name || healthInfo.model_name}</div>
       </div>
     </div>
 
@@ -763,7 +647,7 @@ function openPdfPreview(record) {
         </div>
       </div>
       <div>
-        <div style="font-size:10px;font-weight:800;letter-spacing:0.06em;color:#0D5C63;margin-bottom:5px;">KESIMPULAN SKRINING AI</div>
+        <div style="font-size:10px;font-weight:800;letter-spacing:0.06em;color:#0D5C63;margin-bottom:5px;">KESIMPULAN SKRINING</div>
         <div class="risk-pill ${riskPillClass(rec.risk_tier)}" style="margin-bottom:8px;">${rec.risk_badge}</div>
         <p style="font-size:11.5px;color:#334155;line-height:1.5;">${rec.summary}</p>
       </div>
@@ -827,29 +711,15 @@ function openPdfPreview(record) {
 
     <div class="a4-footer">
       <div class="a4-disclaimer-box">
-        <strong>PERHATIAN:</strong> Dokumen ini dihasilkan secara otomatis oleh sistem skrining berbasis Machine Learning (GlucoSense AI) sebagai alat bantu deteksi dini dan <strong>BUKAN</strong> merupakan diagnosis medis resmi.
-      </div>
-      <div class="a4-qr-wrap">
-        <div><strong>Verifikasi Laporan</strong><span>Hal 1 dari 1</span></div>
-        <svg width="46" height="46" viewBox="0 0 36 36" fill="none">
-          <rect x="1" y="1" width="34" height="34" rx="4" stroke="#0D5C63" stroke-width="1.5"/>
-          <rect x="4" y="4" width="10" height="10" rx="1.5" stroke="#0D5C63" stroke-width="2"/>
-          <rect x="7" y="7" width="4" height="4" fill="#0D5C63"/>
-          <rect x="22" y="4" width="10" height="10" rx="1.5" stroke="#0D5C63" stroke-width="2"/>
-          <rect x="25" y="7" width="4" height="4" fill="#0D5C63"/>
-          <rect x="4" y="22" width="10" height="10" rx="1.5" stroke="#0D5C63" stroke-width="2"/>
-          <rect x="7" y="25" width="4" height="4" fill="#0D5C63"/>
-          <rect x="17" y="17" width="4" height="4" fill="#0D5C63"/>
-          <rect x="23" y="18" width="3" height="3" fill="#0D5C63"/>
-          <rect x="28" y="22" width="4" height="4" fill="#0D5C63"/>
-          <rect x="18" y="26" width="5" height="5" fill="#0D5C63"/>
-          <rect x="26" y="28" width="5" height="3" fill="#0D5C63"/>
-        </svg>
+        <strong>PERHATIAN:</strong> Dokumen ini dihasilkan secara otomatis oleh sistem skrining berbasis Machine Learning (GlucoSense) sebagai alat bantu deteksi dini dan <strong>BUKAN</strong> merupakan diagnosis medis resmi.
       </div>
     </div>
   `;
 
-  document.getElementById("modal-pdf").classList.add("open");
+  const modal = document.getElementById("modal-pdf");
+  modal.classList.add("open");
+  const vp = modal.querySelector(".a4-viewport");
+  if (vp) vp.scrollTop = 0;
 }
 
 function closePdfModal() {
@@ -972,14 +842,14 @@ function renderHistorySection() {
   // Update mini KPIs dynamically
   const total = historyRecords.length;
   const highCount = historyRecords.filter((r) => r.risk_tier === "high").length;
-  const avgHba = total ? (historyRecords.reduce((s, r) => s + Number(r.input.HbA1c_level), 0) / total).toFixed(1).replace(".", ",") : "0,0";
-  const avgGlu = total ? Math.round(historyRecords.reduce((s, r) => s + Number(r.input.blood_glucose_level), 0) / total) : 0;
+  const avgHba = total ? (historyRecords.reduce((s, r) => s + Number(r.input.HbA1c_level), 0) / total).toFixed(1).replace(".", ",") + "%" : "—";
+  const avgGlu = total ? Math.round(historyRecords.reduce((s, r) => s + Number(r.input.blood_glucose_level), 0) / total) + " mg/dL" : "—";
 
   document.getElementById("history-mini-kpis").innerHTML = `
     <span class="mkpi-pill mkpi-mint">Total: <strong>${total}</strong></span>
     <span class="mkpi-pill mkpi-red"><span class="dot-red"></span>Risiko Tinggi: <strong>${highCount}</strong></span>
-    <span class="mkpi-pill">Rata-rata HbA1c: <strong>${avgHba}%</strong></span>
-    <span class="mkpi-pill">Gula Darah: <strong>${avgGlu} mg/dL</strong></span>
+    <span class="mkpi-pill">Rata-rata HbA1c: <strong>${avgHba}</strong></span>
+    <span class="mkpi-pill">Gula Darah: <strong>${avgGlu}</strong></span>
   `;
 
   // Update "Semua (N)" button label
@@ -992,6 +862,10 @@ function renderHistorySection() {
 
   let filtered = historyRecords.filter((r) => {
     if (historyFilter !== "all" && r.risk_tier !== historyFilter) return false;
+    if (historyDateFilter) {
+      const recDate = (r.timestamp || "").slice(0, 10);
+      if (recDate !== historyDateFilter) return false;
+    }
     if (q) {
       const hay = `${r.dateTime} ${genderId(r.input.gender)} ${r.input.age} ${r.short_status} ${r.input.HbA1c_level} ${r.input.blood_glucose_level}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -1060,6 +934,18 @@ function goHistoryPage(p) {
   renderHistorySection();
 }
 
+function clearHistoryDate() {
+  historyDateFilter = "";
+  const inp = document.getElementById("history-date-input");
+  const txt = document.getElementById("history-date-text");
+  const clr = document.getElementById("history-date-clear");
+  if (inp) inp.value = "";
+  if (txt) txt.textContent = "Pilih Tanggal";
+  if (clr) clr.style.display = "none";
+  historyPage = 1;
+  renderHistorySection();
+}
+
 function renderHistoryDetailPanel(rawRec) {
   const panel = document.getElementById("history-detail-panel");
   if (!rawRec) {
@@ -1081,7 +967,6 @@ function renderHistoryDetailPanel(rawRec) {
       <div class="detail-summary-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
           <span class="risk-pill ${riskPillClass(rec.risk_tier)}">${rec.short_status.toUpperCase()}</span>
-          <span style="font-size:11px;color:#647780;">Model: ${rec.model_name || healthInfo.model_name}</span>
         </div>
         <div style="font-size:12px;color:#334155;">
           ${genderId(inp.gender)} &bull; ${Math.round(inp.age)} Thn &bull; ${smokeTxt} &bull; Hipertensi: ${inp.hypertension ? "Ya" : "Tidak"}
@@ -1240,6 +1125,32 @@ document.addEventListener("DOMContentLoaded", () => {
       renderHistorySection();
     });
   });
+
+  // Bind history date picker
+  const histDateInput = document.getElementById("history-date-input");
+  const histDatePill = document.getElementById("history-date-pill");
+  const histDateText = document.getElementById("history-date-text");
+  const histDateClear = document.getElementById("history-date-clear");
+  if (histDateInput) {
+    histDateInput.addEventListener("change", (e) => {
+      historyDateFilter = e.target.value || "";
+      if (histDateText) {
+        histDateText.textContent = historyDateFilter ? formatDateFromIso(historyDateFilter).dateShort : "Pilih Tanggal";
+      }
+      if (histDateClear) {
+        histDateClear.style.display = historyDateFilter ? "grid" : "none";
+      }
+      historyPage = 1;
+      renderHistorySection();
+    });
+  }
+  if (histDatePill && histDateInput) {
+    histDatePill.addEventListener("click", () => {
+      if (typeof histDateInput.showPicker === "function") {
+        try { histDateInput.showPicker(); } catch (_) {}
+      }
+    });
+  }
 
   // Close modals on backdrop click
   ["modal-pdf", "modal-info"].forEach((mid) => {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GlucoSense AI — Skrining Risiko Diabetes Melitus</title>
+  <title>GlucoSense — Skrining Risiko Diabetes Melitus</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -14,7 +14,7 @@
     <!-- Fixed Left Sidebar Rail (76px) -->
     <aside class="sidebar no-print" aria-label="Navigasi Utama">
       <div class="sidebar-top">
-        <button class="brand-logo" onclick="navigateTo('home')" title="GlucoSense AI — Home">
+        <button class="brand-logo" onclick="navigateTo('home')" title="GlucoSense — Home">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
             <path d="M12 2.75C12 2.75 6 9.5 6 14.25C6 17.5637 8.68629 20.25 12 20.25C15.3137 20.25 18 17.5637 18 14.25C18 9.5 12 2.75 12 2.75Z" stroke="#D9F93D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="12" cy="14.5" r="2.2" fill="#D9F93D"/>
@@ -62,57 +62,19 @@
           <div>
             <div class="title-row">
               <h1 class="page-title">SELAMAT DATANG DI</h1>
-              <span class="lime-pill-title">GLUCOSENSE AI</span>
+              <span class="lime-pill-title">GLUCOSENSE</span>
             </div>
             <p class="page-subtitle">Pantau risiko diabetes lebih awal berdasarkan indikator gula darah, HbA1c, dan gaya hidup Anda.</p>
-          </div>
-          <div class="header-actions">
-            <div class="date-pill" id="home-date-pill">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0D5C63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/>
-                <line x1="8" y1="2" x2="8" y2="6"/>
-                <line x1="3" y1="10" x2="21" y2="10"/>
-              </svg>
-              <span id="home-today-text">28 Nov 2026</span>
-            </div>
-            <button class="avatar-btn" onclick="openInfoModal()" title="Profil Sistem & Model AI">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0D5C63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                <circle cx="12" cy="7" r="4"/>
-              </svg>
-            </button>
           </div>
         </header>
 
         <!-- Hero Banner -->
-        <div class="hero-banner">
+        <div class="hero-banner hero-banner-single">
           <div class="hero-left">
-            <span class="hero-badge">SKRINING CEPAT BERBASIS AI</span>
+            <span class="hero-badge">SKRINING CEPAT</span>
             <h2 class="hero-heading">Cek Risiko Diabetes Anda dalam Hitungan Detik</h2>
             <p class="hero-desc">Masukkan kadar gula darah, HbA1c, BMI, dan riwayat kesehatan untuk mendapatkan analisis indikasi risiko serta rekomendasi langkah selanjutnya.</p>
             <button class="btn-lime" onclick="navigateTo('form')">Mulai Cek Risiko Sekarang &rarr;</button>
-          </div>
-
-          <div class="hero-monitor">
-            <div class="monitor-top">
-              <span class="monitor-acc-pill" id="home-model-acc">Akurasi Model 93.11%</span>
-              <span class="monitor-live"><span class="dot-lime"></span> Glukosa &amp; Detak</span>
-            </div>
-            <div class="monitor-wave">
-              <svg viewBox="0 0 320 72" width="100%" height="72" fill="none">
-                <line x1="0" y1="54" x2="320" y2="54" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
-                <line x1="0" y1="26" x2="320" y2="26" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="4 4"/>
-                <polyline points="0,50 48,50 68,40 88,50 118,50 136,18 152,60 172,34 192,48 228,48 248,26 268,50 320,50"
-                  stroke="#D9F93D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="136" cy="18" r="4" fill="#FFFFFF"/>
-                <circle cx="248" cy="26" r="4" fill="#D9F93D"/>
-              </svg>
-            </div>
-            <div class="monitor-bottom">
-              <span id="home-model-name">Active Ensemble (XGB + DT)</span>
-              <strong>Respon &lt; 0.1 detik</strong>
-            </div>
           </div>
         </div>
 
@@ -209,18 +171,19 @@
               <div class="input-panel-top">
                 <div>
                   <div class="input-label">Kadar Gula Darah (Blood Glucose Level)</div>
-                  <div class="input-hint">Rentang pengukuran: 80 – 300 mg/dL</div>
+                  <div class="input-hint">Rentang pengukuran: 40 – 300 mg/dL</div>
                 </div>
                 <div class="input-right-group">
                   <span class="status-pill pill-lime" id="form-glu-badge">Waspada / Normal-Tinggi</span>
                   <div class="num-display-box"><span id="form-glu-val">140</span> mg/dL</div>
                 </div>
               </div>
-              <input type="range" id="inp-glucose" class="gs-slider" min="80" max="300" step="1" value="140" />
+              <input type="range" id="inp-glucose" class="gs-slider" min="40" max="300" step="1" value="140" />
               <div class="slider-scale">
-                <span>80 &bull; Normal (&lt;126)</span>
-                <span class="scale-mid">140 – 199 &bull; Waspada</span>
-                <span>200 – 300 &bull; Tinggi</span>
+                <span>40 &bull; Rendah (&lt;70)</span>
+                <span>70–139 &bull; Normal</span>
+                <span class="scale-mid">140–199 &bull; Waspada</span>
+                <span>200–300 &bull; Tinggi</span>
               </div>
             </div>
 
@@ -321,7 +284,7 @@
           <!-- Right Live Preview Column (38%) -->
           <div class="preview-col">
             <div class="preview-hero">
-              <span class="preview-kicker">HASIL PREDIKSI AI</span>
+              <span class="preview-kicker">HASIL PREDIKSI</span>
               <div class="gauge-wrap gauge-md">
                 <svg viewBox="0 0 180 180" class="gauge-svg">
                   <circle class="gauge-track" cx="90" cy="90" r="72"/>
@@ -357,7 +320,7 @@
             <div class="card preview-factors-card">
               <h3>Faktor Paling Berpengaruh</h3>
               <ul class="lime-accent-list" id="preview-factors-list"></ul>
-              <p class="tiny-disclaimer">*Hasil prediksi ini merupakan skrining awal berbasis AI dan bukan pengganti diagnosis dokter.</p>
+              <p class="tiny-disclaimer">*Hasil prediksi ini merupakan skrining awal berbasis Machine Learning dan bukan pengganti diagnosis dokter.</p>
             </div>
           </div>
         </div>
@@ -396,7 +359,7 @@
               </div>
             </div>
             <div class="result-hero-copy">
-              <span class="hero-badge">STATUS PREDIKSI AI</span>
+              <span class="hero-badge">STATUS PREDIKSI</span>
               <div class="result-status-pill pill-danger" id="res-status-badge">&#9888; TERINDIKASI DIABETES &mdash; RISIKO TINGGI</div>
               <p class="result-summary" id="res-summary"></p>
             </div>
@@ -443,7 +406,7 @@
           <div>
             <div class="title-row">
               <h1 class="page-title">ANALITIK &amp; RIWAYAT SKRINING</h1>
-              <span class="lime-pill-title">GLUCOSENSE AI</span>
+              <span class="lime-pill-title">GLUCOSENSE</span>
             </div>
             <p class="page-subtitle">Analisis faktor pengaruh risiko diabetes dan catatan lengkap riwayat pengecekan pasien.</p>
           </div>
@@ -581,11 +544,19 @@
               </div>
             </div>
             <div class="filter-right">
-              <select id="history-range" class="gs-select">
-                <option value="all">30 Hari Terakhir</option>
-                <option value="7">7 Hari Terakhir</option>
-                <option value="all-time">Semua Waktu</option>
-              </select>
+              <div class="date-filter-wrap">
+                <label class="date-pill date-pill-picker" id="history-date-pill" title="Pilih tanggal untuk filter riwayat">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0D5C63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                  </svg>
+                  <span id="history-date-text">Pilih Tanggal</span>
+                  <input type="date" id="history-date-input" class="date-hidden-input" aria-label="Pilih tanggal riwayat" />
+                </label>
+                <button type="button" id="history-date-clear" class="date-clear-btn" style="display:none;" title="Tampilkan semua tanggal" onclick="clearHistoryDate()">&times;</button>
+              </div>
               <select id="history-sort" class="gs-select">
                 <option value="newest">Urutkan: Terbaru</option>
                 <option value="highest">Urutkan: Risiko Tertinggi</option>
@@ -597,24 +568,26 @@
           <!-- 2-Column History Table (68%) + Selected Detail (32%) -->
           <div class="history-grid">
             <div class="card card-flex-col">
-              <div class="card-head">
-                <h3>Daftar Riwayat Pengecekan</h3>
-                <span class="muted-label">Klik baris untuk melihat detail klinis</span>
-              </div>
-              <div class="table-wrap">
-                <table class="gs-table gs-table-clickable">
-                  <thead>
-                    <tr>
-                      <th>Tanggal</th>
-                      <th>Profil Pasien</th>
-                      <th>HbA1c</th>
-                      <th>Gula Darah</th>
-                      <th>BMI</th>
-                      <th class="text-right">Status Prediksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="history-tbody"></tbody>
-                </table>
+              <div>
+                <div class="card-head">
+                  <h3>Daftar Riwayat Pengecekan</h3>
+                  <span class="muted-label">Klik baris untuk melihat detail klinis</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="gs-table gs-table-clickable">
+                    <thead>
+                      <tr>
+                        <th>Tanggal</th>
+                        <th>Profil Pasien</th>
+                        <th>HbA1c</th>
+                        <th>Gula Darah</th>
+                        <th>BMI</th>
+                        <th class="text-right">Status Prediksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="history-tbody"></tbody>
+                  </table>
+                </div>
               </div>
               <div class="pagination-bar">
                 <span class="muted-label" id="history-count-label">Menampilkan 1–5 dari 5 riwayat</span>
@@ -633,7 +606,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#647780" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
           </svg>
-          <span>Data analitik bersumber dari 100.000 catatan pasien &amp; riwayat skrining ini disimpan sebagai pendukung deteksi dini berbasis AI, bukan pengganti diagnosis medis profesional.</span>
+          <span>Data analitik bersumber dari 100.000 catatan pasien &amp; riwayat skrining ini disimpan sebagai pendukung deteksi dini, bukan pengganti diagnosis medis profesional.</span>
         </footer>
       </section>
     </main>
@@ -669,7 +642,7 @@
     <div class="modal-info-card">
       <div class="card-head mb-12">
         <div class="title-row">
-          <h3 style="font-size:18px;">Tentang Model GlucoSense AI</h3>
+          <h3 style="font-size:18px;">Tentang Model GlucoSense</h3>
           <span class="lime-pill-sm">CRISP-DM</span>
         </div>
         <button class="btn-close-x" onclick="closeInfoModal()">&times;</button>
@@ -682,7 +655,7 @@
         <strong>Artefak Aktif:</strong> <code>models/glucosense_grand_champion.joblib</code> &mdash; inferensi serverless via FastAPI (<code>POST /api/predict</code>), tanpa database eksternal (riwayat disimpan aman di <code>localStorage</code> browser Anda).
       </div>
       <p class="tiny-disclaimer mt-12">
-        <strong>Disclaimer Medis:</strong> GlucoSense AI dirancang sebagai alat bantu edukasi dan deteksi dini risiko diabetes. Hasil prediksi bukan merupakan diagnosis medis resmi dan tidak menggantikan konsultasi dokter.
+        <strong>Disclaimer Medis:</strong> GlucoSense dirancang sebagai alat bantu edukasi dan deteksi dini risiko diabetes. Hasil prediksi bukan merupakan diagnosis medis resmi dan tidak menggantikan konsultasi dokter.
       </p>
     </div>
   </div>

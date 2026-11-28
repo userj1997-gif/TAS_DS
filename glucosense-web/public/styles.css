@@ -254,6 +254,53 @@ body {
   align-items: center;
   gap: 7px;
 }
+.date-pill-picker {
+  position: relative;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.date-pill-picker:hover {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+.date-hidden-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.date-filter-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.date-clear-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.date-clear-btn:hover {
+  border-color: var(--danger-text);
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+
+.hero-banner-single {
+  grid-template-columns: 1fr !important;
+}
+.hero-banner-single .hero-desc {
+  max-width: 680px;
+}
 
 .avatar-btn {
   width: 38px;
@@ -1187,14 +1234,18 @@ body {
 .modal-toolbar-actions { display: flex; gap: 10px; }
 
 .a4-viewport {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 20px;
-  display: flex;
-  justify-content: center;
+  padding: 24px 20px;
+  display: block;
 }
 
 .a4-sheet {
   width: 794px;
+  max-width: 100%;
+  margin: 0 auto;
+  height: auto;
   background: #FFFFFF;
   border-radius: 12px;
   padding: 30px 34px;
@@ -1265,9 +1316,9 @@ body {
 .a4-gauge-sub { font-size: 9.5px; color: var(--muted); }
 
 .a4-sec-title { font-size: 13.5px; font-weight: 800; color: var(--teal); margin: 14px 0 8px; }
-.a4-table { width: 100%; border-collapse: collapse; font-size: 11.5px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.a4-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.5px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #FFFFFF; }
 .a4-table th { background: #F4F8F9; text-align: left; padding: 8px 12px; color: var(--muted); font-weight: 700; }
-.a4-table td { padding: 8px 12px; border-top: 1px solid #EEF4F5; }
+.a4-table td { padding: 8px 12px; border-top: 1px solid #EEF4F5; background: #FFFFFF; }
 
 .a4-factors-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .a4-factor-box { background: #F8FBFB; border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; }
@@ -1332,29 +1383,57 @@ body {
   .kpi-grid-4, .guide-grid, .reco-grid, .input-row-2 { grid-template-columns: 1fr; }
 }
 
-/* ==================== PRINT A4 RULES ==================== */
+/* ==================== PRINT A4 RULES (EXACT 1-PAGE A4) ==================== */
 @media print {
-  @page { size: A4 portrait; margin: 8mm; }
-  body { background: #FFFFFF !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .no-print { display: none !important; }
-  .modal-overlay {
-    position: static !important;
-    background: none !important;
+  @page { size: A4 portrait; margin: 7mm; }
+  html, body {
+    background: #FFFFFF !important;
+    margin: 0 !important;
     padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .app-shell, .no-print, #modal-info {
+    display: none !important;
+  }
+  #modal-pdf {
+    position: static !important;
+    inset: auto !important;
+    background: #FFFFFF !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
     display: block !important;
+    width: 100% !important;
+    height: auto !important;
   }
   .modal-pdf-shell, .a4-viewport {
-    background: none !important;
+    background: #FFFFFF !important;
     box-shadow: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
+    margin: 0 !important;
     width: 100% !important;
     max-height: none !important;
     overflow: visible !important;
+    display: block !important;
   }
   .a4-sheet {
     width: 100% !important;
+    max-width: 100% !important;
     box-shadow: none !important;
     border-radius: 0 !important;
-    padding: 4mm 6mm !important;
+    padding: 2mm 4mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
+  .a4-profile-bar { margin: 10px 0 !important; padding: 8px 14px !important; }
+  .a4-summary-box { margin-bottom: 12px !important; padding: 12px 16px !important; }
+  .a4-sec-title { margin: 10px 0 6px !important; }
+  .a4-table th, .a4-table td { padding: 6px 10px !important; }
+  .a4-factors-grid { gap: 8px !important; }
+  .a4-factor-box { padding: 7px 10px !important; }
+  .a4-reco-grid { gap: 8px !important; }
+  .a4-reco-box { padding: 8px 10px !important; }
+  .a4-footer { margin-top: 12px !important; padding-top: 10px !important; }
 }

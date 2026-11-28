@@ -84,7 +84,7 @@ def load_artifact() -> dict[str, Any]:
 
 
 app = FastAPI(
-    title="GlucoSense AI API",
+    title="GlucoSense API",
     version="1.0.0",
     description="Serverless Diabetes Risk Screening API powered by GlucoSense Grand Champion model.",
 )
@@ -108,7 +108,7 @@ class PredictRequest(BaseModel):
     )
     bmi: float = Field(..., ge=10.0, le=95.0)
     HbA1c_level: float = Field(..., ge=3.0, le=15.0)
-    blood_glucose_level: float = Field(..., ge=50.0, le=450.0)
+    blood_glucose_level: float = Field(..., ge=40.0, le=450.0)
 
 
 def _bmi_category(bmi: float) -> tuple[str, str]:
@@ -175,6 +175,8 @@ def _build_clinical_analysis(req: PredictRequest, prob_pct: float) -> dict[str, 
         glu_status, glu_tone = "Tinggi", "danger"
     elif req.blood_glucose_level >= 140:
         glu_status, glu_tone = "Normal-Tinggi", "warn"
+    elif req.blood_glucose_level < 70:
+        glu_status, glu_tone = "Rendah (Hipoglikemia)", "warn"
     else:
         glu_status, glu_tone = "Normal", "safe"
 

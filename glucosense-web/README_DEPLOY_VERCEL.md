@@ -1,6 +1,6 @@
-# GlucoSense AI — Panduan Deploy ke Vercel
+# GlucoSense — Panduan Deploy ke Vercel
 
-Aplikasi web full-stack **GlucoSense AI** siap langsung di-deploy ke **Vercel** (Frontend SPA statis + Backend Python Serverless FastAPI menggunakan `models/glucosense_grand_champion.joblib`, tanpa database eksternal karena riwayat disimpan di `localStorage`).
+Aplikasi web full-stack **GlucoSense** siap langsung di-deploy ke **Vercel** (Frontend SPA statis + Backend Python Serverless FastAPI menggunakan `models/glucosense_grand_champion.joblib`, tanpa database eksternal karena riwayat disimpan di `localStorage`).
 
 ---
 
@@ -14,7 +14,7 @@ glucosense-web/
 │   └── glucosense_grand_champion.joblib    # Model pemenang Active Ensemble (XGBoost + Decision Tree 30:70, ~41 KB)
 ├── public/
 │   ├── index.html                          # 5 Tampilan UI Final (00, 01A, 01B, 01C A4 PDF, 02 Analitik & Riwayat)
-│   ├── styles.css                          # Sistem desain GlucoSense AI + @media print A4 presisi
+│   ├── styles.css                          # Sistem desain GlucoSense + @media print A4 presisi
 │   └── app.js                              # Logika SPA, live preview API, localStorage, & ekspor CSV
 ├── requirements.txt                        # Dependency super ramping khusus inferensi
 ├── vercel.json                             # Konfigurasi routing & bundling models/**
@@ -45,7 +45,7 @@ Jika ingin menjadikan `glucosense-web/` sebagai root repositori GitHub tersendir
 cd glucosense-web
 git init
 git add .
-git commit -m "Deploy GlucoSense AI full-stack web app"
+git commit -m "Deploy GlucoSense full-stack web app"
 git branch -M main
 git remote add origin https://github.com/<USERNAME>/<NAMA-REPO>.git
 git push -u origin main
@@ -59,7 +59,7 @@ git push -u origin main
 
 ### Opsi A — Melalui Dashboard Vercel (Direkomendasikan)
 1. Buka [vercel.com/new](https://vercel.com/new) dan login dengan akun GitHub Anda.
-2. Pilih repositori **GlucoSense AI** yang baru saja di-push.
+2. Pilih repositori **GlucoSense** yang baru saja di-push.
 3. Pada pengaturan **Configure Project**:
    - **Framework Preset:** `Other`
    - **Root Directory:** `.` (atau `glucosense-web` jika monorepo)
