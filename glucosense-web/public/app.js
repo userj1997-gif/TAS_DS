@@ -517,7 +517,7 @@ function scheduleLivePreview() {
   clearTimeout(previewDebounce);
   previewDebounce = setTimeout(async () => {
     try {
-      const data = await callPredictApi(getFormPayload());
+      const data = await callPredictApi({ ...getFormPayload(), save: false });
       updateLivePreviewUI(data);
     } catch (err) {
       console.warn("Live preview API unavailable:", err);
@@ -532,7 +532,7 @@ async function submitPrediction() {
   txt.textContent = "Menganalisis dengan GlucoSense...";
 
   try {
-    const payload = getFormPayload();
+    const payload = { ...getFormPayload(), save: true };
     const data = await callPredictApi(payload);
     const dates = formatNowDates();
     const idNum = String(Math.floor(1000 + Math.random() * 9000));

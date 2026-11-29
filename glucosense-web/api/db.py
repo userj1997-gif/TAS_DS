@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +75,9 @@ def _get_connection():
     password = os.getenv("TIDB_PASSWORD", "")
     database = os.getenv("TIDB_DATABASE", "glucosense")
 
+    ssl_ctx = ssl.create_default_context()
+    ssl_ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+
     return pymysql.connect(
         host=host,
         port=port,
@@ -82,7 +86,7 @@ def _get_connection():
         database=database,
         charset="utf8mb4",
         cursorclass=DictCursor,
-        ssl={"ssl": True},
+        ssl=ssl_ctx,
         connect_timeout=8,
         read_timeout=10,
         write_timeout=10,

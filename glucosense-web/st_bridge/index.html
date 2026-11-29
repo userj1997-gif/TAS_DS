@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    html, body, iframe {
+      margin: 0; padding: 0; width: 100vw; height: 100vh; border: none; overflow: hidden; display: block;
+    }
+  </style>
+</head>
+<body>
+  <iframe id="gs-frame" title="GlucoSense"></iframe>
+  <script>
+    const frame = document.getElementById("gs-frame");
+    let loaded = false;
+
+    function sendToStreamlit(type, extra) {
+      window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, extra || {}), "*");
+    }
+
+    window.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== "object") return;
+
+      // Receive initial HTML payload from Streamlit Python (mount once so UI never flickers on DB save)
+      if (msg.type === "streamlit:render") {
+        if (!loaded && msg.args && msg.args.html) {
+          loaded = true;
+          frame.srcdoc = msg.args.html;
+        }
+        sendToStreamlit("streamlit:setFrameHeight", { height: window.innerHeight || 960 });
+        return;
+      }
+
+      // Forward save_record from GlucoSense iframe -> Streamlit Python -> TiDB Cloud
+      if (msg.type === "glucosense:save_record" && msg.record) {
+        sendToStreamlit("streamlit:setComponentValue", {
+          value: { type: "save_record", record: msg.record, nonce: Date.now() }
+        });
+      }
+    });
+
+    // Notify Streamlit that component is ready
+    sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+  </script>
+</body>
+</html>

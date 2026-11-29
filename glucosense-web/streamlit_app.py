@@ -30,13 +30,16 @@ for _k in ("TIDB_HOST", "TIDB_PORT", "TIDB_USER", "TIDB_PASSWORD", "TIDB_DATABAS
         pass
 
 try:
-    from api.db import is_db_configured, list_screening_records
+    from api.db import is_db_configured, list_screening_records, save_screening_record
 except Exception:
     def is_db_configured() -> bool:
         return False
 
     def list_screening_records(limit: int = 200) -> list[dict[str, Any]]:
         return []
+
+    def save_screening_record(record: dict[str, Any]) -> bool:
+        return False
 
 
 st.set_page_config(
@@ -319,9 +322,19 @@ def _build_api_bridge_js(bundle: dict[str, Any], db_items: list[dict[str, Any]],
     if (!triggers.length) triggers.push("Indikator Terkendali");
 
     const now = new Date();
+    const monthsShort = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const monthsFull = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const isoTs = `${{now.getFullYear()}}-${{String(now.getMonth() + 1).padStart(2, "0")}}-${{String(now.getDate()).padStart(2, "0")}}T${{hh}}:${{mm}}:00`;
     const idNum = String(Math.floor(10000 + Math.random() * 89999));
     return {{
       id: `GS-${{now.getFullYear()}}-${{idNum}}`,
+      timestamp: isoTs,
+      dateShort: `${{now.getDate()}} ${{monthsShort[now.getMonth()]}} ${{now.getFullYear()}}`,
+      dateTime: `${{now.getDate()}} ${{monthsShort[now.getMonth()]}} ${{now.getFullYear()}}, ${{hh}}:${{mm}}`,
+      dateBullet: `${{now.getDate()}} ${{monthsShort[now.getMonth()]}} ${{now.getFullYear()}} • ${{hh}}:${{mm}}`,
+      dateFull: `${{now.getDate()}} ${{monthsFull[now.getMonth()]}} ${{now.getFullYear()}}, ${{hh}}:${{mm}} WIB`,
       prediction,
       probability: Math.round(prob * 10000) / 10000,
       probability_pct: prob_pct,
@@ -365,6 +378,12 @@ def _build_api_bridge_js(bundle: dict[str, Any], db_items: list[dict[str, Any]],
     if (url.endsWith("/api/predict")) {{
       const body = init && init.body ? JSON.parse(init.body) : {{}};
       const payload = buildPredictionResponse(body);
+      // Only persist to TiDB Cloud when user explicitly submits (not on live slider preview)
+      if (DB_CONFIGURED && body.save !== false) {{
+        try {{
+          window.parent.postMessage({{ type: "glucosense:save_record", record: payload }}, "*");
+        }} catch (_) {{}}
+      }}
       return new Response(JSON.stringify(payload), {{ status: 200, headers: {{ "Content-Type": "application/json" }} }});
     }}
     return origFetch(input, init);
@@ -398,4 +417,22 @@ def build_full_spa_html() -> str:
     return html
 
 
-components.html(build_full_spa_html(), height=960, scrolling=True)
+_glucosense_ui = components.declare_component(
+    "glucosense_ui",
+    path=str(ROOT_DIR / "st_bridge"),
+)
+
+if "last_saved_id" not in st.session_state:
+    st.session_state.last_saved_id = None
+
+event = _glucosense_ui(html=build_full_spa_html(), key="glucosense_main")
+
+if isinstance(event, dict) and event.get("type") == "save_record":
+    rec = event.get("record")
+    if isinstance(rec, dict) and rec.get("id") and rec.get("id") != st.session_state.last_saved_id:
+        if is_db_configured():
+            try:
+                if save_screening_record(rec):
+                    st.session_state.last_saved_id = rec["id"]
+            except Exception as exc:
+                print(f"[GlucoSense TiDB Save Error] {exc}", file=sys.stderr, flush=True)
