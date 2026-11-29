@@ -2,7 +2,7 @@
    GlucoSense — Frontend SPA Controller (Views 00, 01A, 01B, 01C, 02)
    ============================================================ */
 
-const STORAGE_KEY = "glucosense_screening_history_v2";
+const STORAGE_KEY = "glucosense_screening_history_v3";
 const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 72; // r=72 -> 452.389
 
 const SMOKE_LABELS = {
@@ -14,8 +14,7 @@ const SMOKE_LABELS = {
   "No Info": "Tidak Ada Info",
 };
 
-// Start with clean empty history so user tests real predictions
-const SEED_HISTORY = [];
+// Default 150 seed records are loaded from /seed_history.js (SEED_HISTORY)
 
 // Optional date filter on History page (YYYY-MM-DD, empty = all dates)
 let historyDateFilter = "";
@@ -48,7 +47,7 @@ function loadHistory() {
   } catch (e) {
     console.warn("localStorage read failed", e);
   }
-  return [];
+  return typeof SEED_HISTORY !== "undefined" ? SEED_HISTORY.slice() : [];
 }
 
 function saveHistory() {
