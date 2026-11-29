@@ -9,6 +9,7 @@ from typing import Any, Literal
 import joblib
 import numpy as np
 import pandas as pd
+import xgboost as xgb
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -133,7 +134,58 @@ def _smoking_label(code: str) -> tuple[str, str, str]:
     return mapping.get(code, (code, "Netral", "neutral"))
 
 
-def _build_clinical_analysis(req: PredictRequest, prob_pct: float) -> dict[str, Any]:
+def _compute_xgb_contribs(model: Any, row: pd.DataFrame) -> dict[str, float]:
+    """Compute exact per-feature TreeSHAP contributions directly from the XGBoost model in .joblib."""
+    if not hasattr(model, "named_steps"):
+        return {}
+    pre = model.named_steps.get("preprocessor")
+    clf = model.named_steps.get("classifier")
+    if pre is None or clf is None or not hasattr(clf, "get_booster"):
+        return {}
+
+    X_trans = pre.transform(row)
+    if hasattr(X_trans, "toarray"):
+        X_trans = X_trans.toarray()
+    X_arr = np.asarray(X_trans, dtype=np.float32)
+
+    feat_names = list(pre.get_feature_names_out())
+    dmat = xgb.DMatrix(X_arr)
+    contribs = clf.get_booster().predict(dmat, pred_contribs=True)[0][:-1]
+
+    grouped: dict[str, float] = {
+        "HbA1c_level": 0.0,
+        "blood_glucose_level": 0.0,
+        "age": 0.0,
+        "bmi": 0.0,
+        "hypertension": 0.0,
+        "heart_disease": 0.0,
+        "smoking_history": 0.0,
+        "gender": 0.0,
+    }
+    for fname, val in zip(feat_names, contribs):
+        v = float(val)
+        if "HbA1c_level" in fname:
+            grouped["HbA1c_level"] += v
+        elif "blood_glucose_level" in fname:
+            grouped["blood_glucose_level"] += v
+        elif "age" in fname:
+            grouped["age"] += v
+        elif "bmi" in fname:
+            grouped["bmi"] += v
+        elif "hypertension" in fname:
+            grouped["hypertension"] += v
+        elif "heart_disease" in fname:
+            grouped["heart_disease"] += v
+        elif "smoking_history" in fname:
+            grouped["smoking_history"] += v
+        elif "gender" in fname:
+            grouped["gender"] += v
+    return grouped
+
+
+def _build_clinical_analysis(
+    req: PredictRequest, prob_pct: float, xgb_contribs: dict[str, float] | None = None
+) -> dict[str, Any]:
     # Risk tier classification
     if prob_pct >= 50.0:
         risk_tier = "high"
@@ -234,80 +286,96 @@ def _build_clinical_analysis(req: PredictRequest, prob_pct: float) -> dict[str, 
         },
     ]
 
-    # Dynamic impact scores (4 bars)
-    hba1c_score = int(np.clip((req.HbA1c_level - 4.0) / 4.5 * 95, 18, 96))
-    glu_score = int(np.clip((req.blood_glucose_level - 80) / 200 * 92, 16, 92))
-    bmi_age_score = int(np.clip(((req.bmi - 18) / 22 * 45) + ((req.age - 18) / 62 * 40), 15, 78))
-    comorbid_score = 32 + (30 if req.hypertension else 0) + (34 if req.heart_disease else 0)
-    comorbid_score = int(np.clip(comorbid_score, 14, 82))
-
-    def _impact_meta(score: int, rank: int) -> tuple[str, str]:
-        if rank == 0 and score >= 65:
-            return "Dampak Sangat Besar", "danger"
-        if score >= 60:
-            return "Dampak Besar", "danger"
-        if score >= 38:
-            return "Dampak Sedang", "warn"
-        return "Faktor Pendukung", "info"
-
-    raw_factors = [
-        {
-            "title": (
-                f"Kadar HbA1c Tinggi ({req.HbA1c_level:.1f}%)"
-                if req.HbA1c_level >= 6.5
-                else f"Kadar HbA1c ({req.HbA1c_level:.1f}%)"
-            ),
-            "score": hba1c_score,
-            "detail": (
-                f"Kadar HbA1c ({req.HbA1c_level:.1f}%) berada di atas ambang normal (<5.7%) — faktor penentu utama."
-                if req.HbA1c_level >= 5.7
-                else f"Kadar HbA1c ({req.HbA1c_level:.1f}%) berada dalam rentang normal (<5.7%)."
-            ),
+    # Dynamic impact scores (4 bars) computed directly from XGBoost TreeSHAP (pred_contribs=True)
+    gender_id = "Laki-laki" if req.gender == "Male" else ("Perempuan" if req.gender == "Female" else "Lainnya")
+    feature_meta = {
+        "HbA1c_level": {
+            "title": f"Kadar HbA1c ({req.HbA1c_level:.1f}%)",
+            "val_str": f"HbA1c {req.HbA1c_level:.1f}%",
         },
-        {
+        "blood_glucose_level": {
             "title": f"Kadar Gula Darah ({int(round(req.blood_glucose_level))} mg/dL)",
-            "score": glu_score,
-            "detail": (
-                f"Kadar glukosa darah ({int(round(req.blood_glucose_level))} mg/dL) meningkat signifikan terhadap batas rujukan."
-                if req.blood_glucose_level >= 140
-                else f"Kadar glukosa darah ({int(round(req.blood_glucose_level))} mg/dL) masih terkendali dalam batas normal."
-            ),
+            "val_str": f"Gula Darah {int(round(req.blood_glucose_level))} mg/dL",
         },
-        {
-            "title": f"BMI {bmi_cat} & Usia ({int(round(req.age))} thn)",
-            "score": bmi_age_score,
-            "detail": f"BMI ({req.bmi:.1f} • {bmi_cat}) dan usia ({int(round(req.age))} thn) memberi kontribusi risiko metabolik.",
+        "age": {
+            "title": f"Usia Pasien ({int(round(req.age))} thn)",
+            "val_str": f"Usia {int(round(req.age))} tahun",
         },
-        {
-            "title": (
-                "Komorbid (Hipertensi & Jantung)"
-                if (req.hypertension and req.heart_disease)
-                else (
-                    "Riwayat Penyakit Jantung"
-                    if req.heart_disease
-                    else ("Riwayat Hipertensi" if req.hypertension else f"Riwayat Merokok ({smoke_id})")
-                )
-            ),
-            "score": comorbid_score,
-            "detail": (
-                "Adanya riwayat komorbid kardiovaskular meningkatkan probabilitas risiko diabetes."
-                if (req.hypertension or req.heart_disease)
-                else "Tidak ditemukan komorbid hipertensi maupun penyakit jantung."
-            ),
+        "bmi": {
+            "title": f"BMI {bmi_cat} ({req.bmi:.1f} kg/m²)",
+            "val_str": f"BMI {req.bmi:.1f} ({bmi_cat})",
         },
-    ]
-    raw_factors.sort(key=lambda x: x["score"], reverse=True)
+        "hypertension": {
+            "title": f"Riwayat Hipertensi ({'Ya' if req.hypertension else 'Tidak'})",
+            "val_str": f"Hipertensi: {'Ya' if req.hypertension else 'Tidak'}",
+        },
+        "heart_disease": {
+            "title": f"Penyakit Jantung ({'Ya' if req.heart_disease else 'Tidak'})",
+            "val_str": f"Penyakit Jantung: {'Ya' if req.heart_disease else 'Tidak'}",
+        },
+        "smoking_history": {
+            "title": f"Riwayat Merokok ({smoke_id})",
+            "val_str": f"Merokok: {smoke_id}",
+        },
+        "gender": {
+            "title": f"Jenis Kelamin ({gender_id})",
+            "val_str": f"Jenis Kelamin: {gender_id}",
+        },
+    }
+
+    contribs = xgb_contribs or {}
+    ranked_keys = sorted(contribs.keys(), key=lambda k: abs(contribs[k]), reverse=True)
+    total_abs = sum(abs(contribs[k]) for k in ranked_keys) or 1.0
+    max_abs = abs(contribs[ranked_keys[0]]) if ranked_keys else 1.0
+    max_abs = max(max_abs, 1e-6)
+
     factors = []
-    for idx, f in enumerate(raw_factors):
-        lbl, tone = _impact_meta(f["score"], idx)
-        factors.append({**f, "impact_label": lbl, "tone": tone})
+    for idx, k in enumerate(ranked_keys[:4]):
+        c_val = contribs[k]
+        share_pct = round(abs(c_val) / total_abs * 100.0, 1)
+        bar_score = int(np.clip(abs(c_val) / max_abs * 94.0, 14, 96))
+        meta = feature_meta[k]
+
+        if c_val >= 0:
+            direction_txt = "meningkatkan probabilitas risiko diabetes"
+            if share_pct >= 35 or (idx == 0 and share_pct >= 25):
+                lbl, tone = f"Dampak Sangat Besar ({share_pct:.0f}%)", "danger"
+            elif share_pct >= 18:
+                lbl, tone = f"Dampak Besar ({share_pct:.0f}%)", "danger"
+            elif share_pct >= 8:
+                lbl, tone = f"Dampak Sedang ({share_pct:.0f}%)", "warn"
+            else:
+                lbl, tone = f"Faktor Pendukung ({share_pct:.0f}%)", "info"
+        else:
+            direction_txt = "menekan / menurunkan probabilitas risiko diabetes"
+            lbl, tone = f"Menekan Risiko ({share_pct:.0f}%)", "safe"
+
+        factors.append(
+            {
+                "feature": k,
+                "title": meta["title"],
+                "score": bar_score,
+                "shap_value": round(c_val, 4),
+                "share_pct": share_pct,
+                "direction": "up" if c_val >= 0 else "down",
+                "impact_label": lbl,
+                "tone": tone,
+                "detail": f"{meta['val_str']} berkontribusi {share_pct:.1f}% dalam model XGBoost ({direction_txt}).",
+            }
+        )
+
+    top1 = factors[0] if factors else None
+    top2 = factors[1] if len(factors) > 1 else None
+    xgb_note = (
+        f"Menurut kontribusi internal XGBoost (TreeSHAP), faktor paling dominan adalah {top1['title']} "
+        f"({top1['share_pct']:.1f}%) diikuti {top2['title']} ({top2['share_pct']:.1f}%)."
+        if top1 and top2
+        else "Kontribusi faktor dihitung langsung dari pohon keputusan model XGBoost."
+    )
 
     # Clinical takeaway box
     if risk_tier == "high":
-        conclusion_note = (
-            f"Kombinasi HbA1c ({req.HbA1c_level:.1f}%) dan Gula Darah ({int(round(req.blood_glucose_level))} mg/dL) "
-            "berada di atas ambang klinis diabetes sehingga mendominasi skor prediksi."
-        )
+        conclusion_note = xgb_note
         recommendations = [
             {
                 "num": "01",
@@ -329,10 +397,7 @@ def _build_clinical_analysis(req: PredictRequest, prob_pct: float) -> dict[str, 
             },
         ]
     elif risk_tier == "medium":
-        conclusion_note = (
-            f"Nilai HbA1c ({req.HbA1c_level:.1f}%) dan Gula Darah ({int(round(req.blood_glucose_level))} mg/dL) "
-            "menempatkan profil di zona waspada; intervensi gaya hidup dini sangat efektif menurunkan risiko."
-        )
+        conclusion_note = xgb_note
         recommendations = [
             {
                 "num": "01",
@@ -354,10 +419,7 @@ def _build_clinical_analysis(req: PredictRequest, prob_pct: float) -> dict[str, 
             },
         ]
     else:
-        conclusion_note = (
-            f"Indikator utama HbA1c ({req.HbA1c_level:.1f}%) dan Gula Darah ({int(round(req.blood_glucose_level))} mg/dL) "
-            "berada dalam rentang terkendali dengan probabilitas risiko diabetes yang rendah."
-        )
+        conclusion_note = xgb_note
         recommendations = [
             {
                 "num": "01",
@@ -379,26 +441,11 @@ def _build_clinical_analysis(req: PredictRequest, prob_pct: float) -> dict[str, 
             },
         ]
 
-    # Short trigger pills for History detail panel
-    triggers = []
-    if req.HbA1c_level >= 6.5:
-        triggers.append("HbA1c ≥ 6.5%")
-    elif req.HbA1c_level >= 5.7:
-        triggers.append("HbA1c Pradiabetes")
-    if req.blood_glucose_level >= 200:
-        triggers.append("Gula Darah ≥ 200 mg/dL")
-    elif req.blood_glucose_level >= 140:
-        triggers.append("Gula Darah ≥ 140 mg/dL")
-    if req.bmi >= 30:
-        triggers.append("BMI Obesitas")
-    elif req.bmi >= 25:
-        triggers.append("BMI Overweight")
-    if req.hypertension == 1:
-        triggers.append("Hipertensi")
-    if req.heart_disease == 1:
-        triggers.append("Penyakit Jantung")
+    # Top trigger pills derived directly from XGBoost positive contributors
+    pos_keys = [k for k in ranked_keys if contribs.get(k, 0.0) > 0]
+    triggers = [feature_meta[k]["val_str"] for k in pos_keys[:3]]
     if not triggers:
-        triggers.append("Indikator Terkendali")
+        triggers = [feature_meta[k]["val_str"] for k in ranked_keys[:2]] or ["Indikator Terkendali"]
 
     return {
         "risk_tier": risk_tier,
@@ -458,11 +505,12 @@ def predict(req: PredictRequest) -> dict[str, Any]:
             score = float(np.clip(model.decision_function(row)[0], -500, 500))
             prob = float(1.0 / (1.0 + np.exp(-score)))
 
+        xgb_contribs = _compute_xgb_contribs(model, row)
         prob_pct = round(prob * 100.0, 1)
         pred_class = int(prob >= threshold)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
-        clinical = _build_clinical_analysis(req, prob_pct)
+        clinical = _build_clinical_analysis(req, prob_pct, xgb_contribs=xgb_contribs)
         return {
             "prediction": pred_class,
             "probability": round(prob, 4),
