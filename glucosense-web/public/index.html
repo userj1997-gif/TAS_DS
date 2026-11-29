@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -551,6 +552,46 @@
             </div>
           </div>
 
+          <!-- Analitik Tren Skrining -->
+          <div class="trend-section" id="history-trend-section">
+            <div class="trend-header">
+              <div class="trend-title-group">
+                <h3>Analitik Tren Skrining</h3>
+                <span class="muted-label">Distribusi tingkat risiko &amp; rata-rata indikator klinis harian</span>
+              </div>
+              <div class="mini-toggle" id="trend-range-toggle" role="tablist" aria-label="Rentang waktu tren skrining">
+                <button type="button" class="active" data-days="7" onclick="setTrendRange(7)">7 Hari Terakhir</button>
+                <button type="button" data-days="30" onclick="setTrendRange(30)">30 Hari Terakhir</button>
+              </div>
+            </div>
+
+            <div class="trend-grid-2">
+              <div class="card trend-card">
+                <div class="card-head">
+                  <div>
+                    <h3>Tren Volume Skrining &amp; Tingkat Risiko</h3>
+                    <span class="muted-label">Jumlah pasien per kategori risiko</span>
+                  </div>
+                </div>
+                <div class="trend-chart-box">
+                  <canvas id="chart-trend-volume"></canvas>
+                </div>
+              </div>
+
+              <div class="card trend-card">
+                <div class="card-head">
+                  <div>
+                    <h3>Tren Rata-rata Indikator Klinis</h3>
+                    <span class="muted-label">Gula Darah (mg/dL) vs HbA1c (%) &bull; Batas normal HbA1c 5.7%</span>
+                  </div>
+                </div>
+                <div class="trend-chart-box">
+                  <canvas id="chart-trend-clinical"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Search & Filter Bar -->
           <div class="card filter-bar">
             <div class="filter-left">
@@ -586,6 +627,29 @@
                 <option value="highest">Urutkan: Risiko Tertinggi</option>
                 <option value="lowest">Urutkan: Risiko Terendah</option>
               </select>
+              <div class="period-report-wrap" id="period-report-wrap">
+                <button type="button" class="btn-period-report" id="btn-period-report" onclick="togglePeriodMenu(event)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  <span>Unduh Laporan Periode</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </button>
+                <div class="period-dropdown" id="period-dropdown" role="menu">
+                  <button type="button" class="period-option" onclick="openPeriodPdfReport(7)">
+                    <span class="period-opt-title">Laporan 7 Hari Terakhir</span>
+                    <span class="period-opt-badge" data-period-badge>Semua</span>
+                  </button>
+                  <button type="button" class="period-option" onclick="openPeriodPdfReport(30)">
+                    <span class="period-opt-title">Laporan 30 Hari Terakhir</span>
+                    <span class="period-opt-badge" data-period-badge>Semua</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -683,6 +747,8 @@
       </p>
     </div>
   </div>
+
+  <div id="gs-toast" class="gs-toast no-print" role="status" aria-live="polite"></div>
 
   <script src="/seed_history.js"></script>
   <script src="/app.js"></script>

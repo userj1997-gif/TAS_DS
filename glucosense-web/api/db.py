@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS screening_records (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_screened_at (screened_at),
   INDEX idx_risk_tier (risk_tier)
-)
+) AUTO_ID_CACHE = 1
 """
 
 

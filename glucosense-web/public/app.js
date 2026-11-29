@@ -3,6 +3,7 @@
    ============================================================ */
 
 const STORAGE_KEY = "glucosense_screening_history_v3";
+const DEFAULT_PAGE_TITLE = document.title;
 const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 72; // r=72 -> 452.389
 
 const SMOKE_LABELS = {
@@ -28,6 +29,9 @@ let historyPage = 1;
 const PAGE_SIZE = 10;
 let chart1Mode = "corr";
 let chart3Mode = "age";
+let trendDays = 7;
+let trendVolumeChart = null;
+let trendClinicalChart = null;
 let previewDebounce = null;
 let healthInfo = {
   model_name: "XGBoost (Tuning)",
@@ -637,7 +641,10 @@ function openPdfPreview(record) {
 
   const gaugeDash = GAUGE_CIRCUMFERENCE * (1 - Math.min(100, Math.max(0, rec.probability_pct)) / 100);
 
-  document.getElementById("a4-sheet-content").innerHTML = `
+  const sheetEl = document.getElementById("a4-sheet-content");
+  sheetEl.classList.remove("a4-sheet-multi");
+  document.title = DEFAULT_PAGE_TITLE;
+  sheetEl.innerHTML = `
     <div class="a4-head">
       <div class="a4-brand">
         <div class="a4-logo-box">
@@ -763,6 +770,8 @@ function openPdfPreview(record) {
 
 function closePdfModal() {
   document.getElementById("modal-pdf").classList.remove("open");
+  document.getElementById("a4-sheet-content")?.classList.remove("a4-sheet-multi");
+  document.title = DEFAULT_PAGE_TITLE;
 }
 
 // ==================== VIEW 02: ANALYTICS CHARTS ====================
@@ -968,6 +977,462 @@ function renderHistorySection() {
   // Render right detail panel
   const selected = filtered.find((r) => r.id === selectedHistoryId);
   renderHistoryDetailPanel(selected);
+
+  // Render Analitik Tren Skrining charts & sync period dropdown labels
+  renderHistoryTrends();
+  updatePeriodMenuLabels();
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("gs-toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+function getFilterDisplayInfo() {
+  if (historyFilter === "high") return { label: "Risiko Tinggi", slug: "Risiko_Tinggi" };
+  if (historyFilter === "medium") return { label: "Risiko Sedang", slug: "Risiko_Sedang" };
+  if (historyFilter === "low") return { label: "Risiko Rendah", slug: "Risiko_Rendah" };
+  return { label: "Semua", slug: "Semua" };
+}
+
+function updatePeriodMenuLabels() {
+  const { label } = getFilterDisplayInfo();
+  document.querySelectorAll("[data-period-badge]").forEach((el) => {
+    el.textContent = label;
+  });
+}
+
+function togglePeriodMenu(ev) {
+  if (ev) ev.stopPropagation();
+  updatePeriodMenuLabels();
+  document.getElementById("period-dropdown")?.classList.toggle("open");
+}
+
+function openPeriodPdfReport(days) {
+  document.getElementById("period-dropdown")?.classList.remove("open");
+
+  const today = new Date();
+  today.setHours(23, 59, 59, 999);
+  const startDt = new Date(today);
+  startDt.setHours(0, 0, 0, 0);
+  startDt.setDate(startDt.getDate() - (days - 1));
+
+  const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const startIso = toIso(startDt);
+  const endIso = toIso(today);
+
+  const items = historyRecords.filter((r) => {
+    const recIso = (r.timestamp || "").slice(0, 10);
+    if (!recIso || recIso < startIso || recIso > endIso) return false;
+    if (historyFilter !== "all" && r.risk_tier !== historyFilter) return false;
+    return true;
+  });
+
+  if (items.length === 0) {
+    showToast("Tidak ada data skrining untuk kategori dan periode ini");
+    return;
+  }
+
+  const { label: filterLabel, slug: filterSlug } = getFilterDisplayInfo();
+  const monthsShort = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const fmtShort = (d) => `${d.getDate()} ${monthsShort[d.getMonth()]} ${d.getFullYear()}`;
+  const rangeText = `${fmtShort(startDt)} – ${fmtShort(today)}`;
+  const printDateText = formatNowDates().dateFull;
+
+  const total = items.length;
+  const avgHba = (items.reduce((s, r) => s + Number(r.input.HbA1c_level), 0) / total).toFixed(1).replace(".", ",");
+  const avgGlu = Math.round(items.reduce((s, r) => s + Number(r.input.blood_glucose_level), 0) / total);
+  const avgBmi = (items.reduce((s, r) => s + Number(r.input.bmi), 0) / total).toFixed(1).replace(".", ",");
+
+  const lowCount = items.filter((r) => r.risk_tier === "low").length;
+  const medCount = items.filter((r) => r.risk_tier === "medium").length;
+  const highCount = items.filter((r) => r.risk_tier === "high").length;
+
+  const breakdownHtml =
+    historyFilter === "all"
+      ? `
+      <div class="a4-breakdown-bar">
+        <span class="risk-pill risk-low">Risiko Rendah: ${lowCount}</span>
+        <span class="risk-pill risk-medium">Risiko Sedang: ${medCount}</span>
+        <span class="risk-pill risk-high">Risiko Tinggi: ${highCount}</span>
+      </div>`
+      : "";
+
+  const rowsHtml = items
+    .map(
+      (r, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td>${r.dateTime}</td>
+        <td><strong>${genderId(r.input.gender)}, ${Math.round(r.input.age)} thn</strong></td>
+        <td class="td-teal">${Number(r.input.HbA1c_level).toFixed(1)}%</td>
+        <td class="td-teal">${Math.round(r.input.blood_glucose_level)} mg/dL</td>
+        <td>${Number(r.input.bmi).toFixed(1)}</td>
+        <td class="text-right"><span class="risk-pill ${riskPillClass(r.risk_tier)}" style="font-size:10px;padding:3px 8px;">${r.short_status}</span></td>
+      </tr>`
+    )
+    .join("");
+
+  const sheetEl = document.getElementById("a4-sheet-content");
+  sheetEl.classList.add("a4-sheet-multi");
+  sheetEl.innerHTML = `
+    <div class="a4-head">
+      <div class="a4-brand">
+        <div class="a4-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.75C12 2.75 6 9.5 6 14.25C6 17.5637 8.68629 20.25 12 20.25C15.3137 20.25 18 17.5637 18 14.25C18 9.5 12 2.75 12 2.75Z" stroke="#D9F93D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="12" cy="14.5" r="2.2" fill="#D9F93D"/>
+          </svg>
+        </div>
+        <div>
+          <h2 style="font-size:16px;margin:0;">Laporan Ringkas Skrining GlucoSense</h2>
+          <div style="font-size:11px;color:#647780;">Rekapitulasi Periode ${days} Hari Terakhir</div>
+        </div>
+      </div>
+      <div class="a4-meta">
+        <div><strong>Periode:</strong> ${rangeText}</div>
+        <div><strong>Kategori:</strong> ${filterLabel}</div>
+        <div><strong>Dicetak:</strong> ${printDateText}</div>
+      </div>
+    </div>
+
+    <div class="a4-sec-title">1. Ringkasan Statistik (${filterLabel})</div>
+    <div class="a4-kpi-grid">
+      <div class="a4-kpi-box">
+        <div class="kpi-lbl">Total Pasien</div>
+        <div class="kpi-val">${total}</div>
+      </div>
+      <div class="a4-kpi-box">
+        <div class="kpi-lbl">Rata-rata HbA1c</div>
+        <div class="kpi-val">${avgHba}%</div>
+      </div>
+      <div class="a4-kpi-box">
+        <div class="kpi-lbl">Rata-rata Gula Darah</div>
+        <div class="kpi-val">${avgGlu} mg/dL</div>
+      </div>
+      <div class="a4-kpi-box">
+        <div class="kpi-lbl">Rata-rata BMI</div>
+        <div class="kpi-val">${avgBmi}</div>
+      </div>
+    </div>
+    ${breakdownHtml}
+
+    <div class="a4-sec-title">2. Daftar Pasien Terfilter (${total} Catatan)</div>
+    <table class="a4-table">
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Tanggal &amp; Waktu</th>
+          <th>Profil Pasien</th>
+          <th>HbA1c</th>
+          <th>Gula Darah</th>
+          <th>BMI</th>
+          <th class="text-right">Status Prediksi (%)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+      </tbody>
+    </table>
+
+    <div class="a4-footer">
+      <div class="a4-disclaimer-box">
+        <strong>PERHATIAN:</strong> Laporan ini disusun otomatis dari data skrining awal GlucoSense (${healthInfo.model_name || "XGBoost (Tuning)"}) dan <strong>BUKAN</strong> merupakan pengganti diagnosis medis profesional.
+      </div>
+    </div>
+  `;
+
+  document.title = `Laporan_GlucoSense_${filterSlug}_${days}Hari_${endIso}`;
+  const modal = document.getElementById("modal-pdf");
+  modal.classList.add("open");
+  const vp = modal.querySelector(".a4-viewport");
+  if (vp) vp.scrollTop = 0;
+}
+
+function setTrendRange(days) {
+  trendDays = days === 30 ? 30 : 7;
+  document.querySelectorAll("#trend-range-toggle button").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.days) === trendDays);
+  });
+  renderHistoryTrends();
+}
+
+function buildTrendSeries(days) {
+  const monthsShort = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const byDate = {};
+  historyRecords.forEach((r) => {
+    const iso = (r.timestamp || "").slice(0, 10);
+    if (!iso) return;
+    if (!byDate[iso]) {
+      byDate[iso] = { low: 0, medium: 0, high: 0, gluSum: 0, hbaSum: 0, count: 0 };
+    }
+    const bucket = byDate[iso];
+    if (r.risk_tier === "high") bucket.high += 1;
+    else if (r.risk_tier === "medium") bucket.medium += 1;
+    else bucket.low += 1;
+
+    const glu = Number(r.input?.blood_glucose_level);
+    const hba = Number(r.input?.HbA1c_level);
+    if (!Number.isNaN(glu) && !Number.isNaN(hba)) {
+      bucket.gluSum += glu;
+      bucket.hbaSum += hba;
+      bucket.count += 1;
+    }
+  });
+
+  const anchor = new Date();
+  anchor.setHours(0, 0, 0, 0);
+
+  const labels = [];
+  const lowData = [];
+  const medData = [];
+  const highData = [];
+  const avgGluData = [];
+  const avgHbaData = [];
+  const counts = [];
+
+  for (let offset = days - 1; offset >= 0; offset--) {
+    const dt = new Date(anchor);
+    dt.setDate(anchor.getDate() - offset);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    const iso = `${y}-${m}-${d}`;
+    labels.push(`${dt.getDate()} ${monthsShort[dt.getMonth()]}`);
+
+    const b = byDate[iso];
+    if (!b) {
+      lowData.push(0);
+      medData.push(0);
+      highData.push(0);
+      avgGluData.push(null);
+      avgHbaData.push(null);
+      counts.push(0);
+    } else {
+      lowData.push(b.low);
+      medData.push(b.medium);
+      highData.push(b.high);
+      counts.push(b.count);
+      avgGluData.push(b.count ? Number((b.gluSum / b.count).toFixed(1)) : null);
+      avgHbaData.push(b.count ? Number((b.hbaSum / b.count).toFixed(2)) : null);
+    }
+  }
+
+  return { labels, lowData, medData, highData, avgGluData, avgHbaData, counts };
+}
+
+const hba1cRefLinePlugin = {
+  id: "hba1cRefLine",
+  afterDatasetsDraw(chart) {
+    const yScale = chart.scales?.yHba1c;
+    const area = chart.chartArea;
+    if (!yScale || !area) return;
+    const yPos = yScale.getPixelForValue(5.7);
+    if (yPos < area.top || yPos > area.bottom) return;
+
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = "rgba(124, 58, 237, 0.55)";
+    ctx.moveTo(area.left, yPos);
+    ctx.lineTo(area.right, yPos);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(124, 58, 237, 0.85)";
+    ctx.font = "600 10px 'Plus Jakarta Sans', sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("Normal HbA1c (5.7%)", area.right - 4, yPos - 5);
+    ctx.restore();
+  },
+};
+
+function renderHistoryTrends() {
+  if (typeof Chart === "undefined") return;
+  const volCanvas = document.getElementById("chart-trend-volume");
+  const clinCanvas = document.getElementById("chart-trend-clinical");
+  if (!volCanvas || !clinCanvas) return;
+
+  const series = buildTrendSeries(trendDays);
+  const maxTicks = trendDays === 30 ? 10 : 7;
+
+  if (trendVolumeChart) {
+    trendVolumeChart.data.labels = series.labels;
+    trendVolumeChart.data.datasets[0].data = series.lowData;
+    trendVolumeChart.data.datasets[1].data = series.medData;
+    trendVolumeChart.data.datasets[2].data = series.highData;
+    trendVolumeChart.options.scales.x.ticks.maxTicksLimit = maxTicks;
+    trendVolumeChart.update();
+  } else {
+    trendVolumeChart = new Chart(volCanvas, {
+      type: "bar",
+      data: {
+        labels: series.labels,
+        datasets: [
+          {
+            label: "Risiko Rendah",
+            data: series.lowData,
+            backgroundColor: "#34D399",
+            borderRadius: 4,
+            borderSkipped: false,
+          },
+          {
+            label: "Risiko Sedang",
+            data: series.medData,
+            backgroundColor: "#FBBF24",
+            borderRadius: 4,
+            borderSkipped: false,
+          },
+          {
+            label: "Risiko Tinggi",
+            data: series.highData,
+            backgroundColor: "#F87171",
+            borderRadius: 4,
+            borderSkipped: false,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 450 },
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: "rectRounded", font: { family: "'Plus Jakarta Sans', sans-serif", size: 11, weight: "600" } },
+          },
+          tooltip: {
+            backgroundColor: "#0F2A30",
+            padding: 10,
+            cornerRadius: 10,
+            callbacks: {
+              footer(items) {
+                const total = items.reduce((sum, it) => sum + (it.parsed.y || 0), 0);
+                return `Total Skrining: ${total} pasien`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            stacked: true,
+            grid: { display: false },
+            ticks: { maxTicksLimit: maxTicks, color: "#647780", font: { size: 11 } },
+          },
+          y: {
+            stacked: true,
+            beginAtZero: true,
+            ticks: { precision: 0, color: "#647780", font: { size: 11 } },
+            grid: { color: "#EEF3F5" },
+          },
+        },
+      },
+    });
+  }
+
+  if (trendClinicalChart) {
+    trendClinicalChart.data.labels = series.labels;
+    trendClinicalChart.data.datasets[0].data = series.avgGluData;
+    trendClinicalChart.data.datasets[1].data = series.avgHbaData;
+    trendClinicalChart.$sampleCounts = series.counts;
+    trendClinicalChart.options.scales.x.ticks.maxTicksLimit = maxTicks;
+    trendClinicalChart.update();
+  } else {
+    trendClinicalChart = new Chart(clinCanvas, {
+      type: "line",
+      plugins: [hba1cRefLinePlugin],
+      data: {
+        labels: series.labels,
+        datasets: [
+          {
+            label: "Rata-rata Gula Darah (mg/dL)",
+            data: series.avgGluData,
+            yAxisID: "yGlucose",
+            borderColor: "#0D5C63",
+            backgroundColor: "rgba(13, 92, 99, 0.12)",
+            borderWidth: 2.4,
+            pointRadius: 3.5,
+            pointHoverRadius: 5.5,
+            tension: 0.3,
+            spanGaps: true,
+          },
+          {
+            label: "Rata-rata HbA1c (%)",
+            data: series.avgHbaData,
+            yAxisID: "yHba1c",
+            borderColor: "#7C3AED",
+            backgroundColor: "rgba(124, 58, 237, 0.12)",
+            borderWidth: 2.4,
+            pointRadius: 3.5,
+            pointHoverRadius: 5.5,
+            tension: 0.3,
+            spanGaps: true,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 450 },
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: "circle", font: { family: "'Plus Jakarta Sans', sans-serif", size: 11, weight: "600" } },
+          },
+          tooltip: {
+            backgroundColor: "#0F2A30",
+            padding: 10,
+            cornerRadius: 10,
+            callbacks: {
+              label(ctx) {
+                const v = ctx.parsed.y;
+                if (v === null || v === undefined) return `${ctx.dataset.label}: Tidak ada data`;
+                return ctx.dataset.yAxisID === "yHba1c"
+                  ? `Rata-rata HbA1c: ${v.toFixed(2)}%`
+                  : `Rata-rata Gula Darah: ${v.toFixed(1)} mg/dL`;
+              },
+              footer(items) {
+                const idx = items[0]?.dataIndex ?? 0;
+                const n = trendClinicalChart?.$sampleCounts?.[idx] ?? 0;
+                return `Jumlah Sampel: ${n} pasien`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { maxTicksLimit: maxTicks, color: "#647780", font: { size: 11 } },
+          },
+          yGlucose: {
+            type: "linear",
+            position: "left",
+            title: { display: true, text: "Gula Darah (mg/dL)", color: "#0D5C63", font: { size: 11, weight: "700" } },
+            ticks: { color: "#0D5C63", font: { size: 11 } },
+            grid: { color: "#EEF3F5" },
+          },
+          yHba1c: {
+            type: "linear",
+            position: "right",
+            min: 3.5,
+            suggestedMax: 9.0,
+            title: { display: true, text: "HbA1c (%)", color: "#7C3AED", font: { size: 11, weight: "700" } },
+            ticks: { color: "#7C3AED", font: { size: 11 } },
+            grid: { drawOnChartArea: false },
+          },
+        },
+      },
+    });
+    trendClinicalChart.$sampleCounts = series.counts;
+  }
 }
 
 function selectHistoryRow(id) {
@@ -1216,7 +1681,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Close modals on backdrop click
+  // Close modals on backdrop click & close period dropdown on outside click
+  document.addEventListener("click", (e) => {
+    const wrap = document.getElementById("period-report-wrap");
+    if (wrap && !wrap.contains(e.target)) {
+      document.getElementById("period-dropdown")?.classList.remove("open");
+    }
+  });
   ["modal-pdf", "modal-info"].forEach((mid) => {
     document.getElementById(mid).addEventListener("click", (e) => {
       if (e.target.id === mid) e.target.classList.remove("open");
