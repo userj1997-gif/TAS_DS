@@ -458,6 +458,15 @@ body {
 
 /* ==================== TABLES ==================== */
 .table-wrap { overflow-x: auto; }
+.history-table-scroll {
+  max-height: 295px;
+  overflow-y: auto;
+}
+.history-table-scroll .gs-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
 .gs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .gs-table th {
   text-align: left;
@@ -1175,7 +1184,7 @@ body {
   padding-top: 12px;
   border-top: 1px solid #EEF4F5;
 }
-.page-btns { display: flex; gap: 6px; }
+.page-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .pg-btn {
   width: 30px;
   height: 30px;

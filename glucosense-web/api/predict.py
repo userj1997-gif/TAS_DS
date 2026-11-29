@@ -14,6 +14,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+try:
+    from .db import is_db_configured, list_screening_records, save_screening_record
+except ImportError:
+    from api.db import is_db_configured, list_screening_records, save_screening_record
+
 
 # Compatibility adapter in case a custom notebook-exported .joblib uses ClassificationAdapter
 class ClassificationAdapter:
@@ -593,7 +598,34 @@ def health() -> dict[str, Any]:
         "metrics": metrics,
         "threshold": float(art.get("threshold", 0.5)),
         "features": art.get("features", []),
+        "db_configured": is_db_configured(),
     }
+
+
+@app.get("/api/history")
+def get_history() -> dict[str, Any]:
+    if not is_db_configured():
+        return {"source": "local", "items": []}
+    try:
+        items = list_screening_records(limit=200)
+        return {"source": "tidb", "items": items}
+    except Exception as exc:
+        return {"source": "local", "items": [], "db_error": str(exc)}
+
+
+@app.post("/api/history/seed")
+def seed_history(payload: dict[str, Any]) -> dict[str, Any]:
+    if not is_db_configured():
+        return {"saved": 0, "source": "local"}
+    items = payload.get("items", [])
+    saved = 0
+    for rec in items:
+        try:
+            if save_screening_record(rec):
+                saved += 1
+        except Exception:
+            continue
+    return {"saved": saved, "source": "tidb"}
 
 
 @app.post("/api/predict")
@@ -631,7 +663,22 @@ def predict(req: PredictRequest) -> dict[str, Any]:
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         clinical = _build_clinical_analysis(req, prob_pct, xgb_contribs=xgb_contribs)
-        return {
+        from datetime import datetime, timedelta, timezone
+        wib = timezone(timedelta(hours=7))
+        now = datetime.now(wib)
+        months_short = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+        months_full = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+        rec_id = f"GS-{now.year}-{int(now.timestamp() * 1000) % 90000 + 10000}"
+        date_fields = {
+            "id": rec_id,
+            "timestamp": now.strftime("%Y-%m-%dT%H:%M:%S"),
+            "dateShort": f"{now.day} {months_short[now.month - 1]} {now.year}",
+            "dateTime": f"{now.day} {months_short[now.month - 1]} {now.year}, {now:%H:%M}",
+            "dateBullet": f"{now.day} {months_short[now.month - 1]} {now.year} • {now:%H:%M}",
+            "dateFull": f"{now.day} {months_full[now.month - 1]} {now.year}, {now:%H:%M} WIB",
+        }
+        result_payload = {
+            **date_fields,
             "prediction": pred_class,
             "probability": round(prob, 4),
             "probability_pct": prob_pct,
@@ -642,5 +689,14 @@ def predict(req: PredictRequest) -> dict[str, Any]:
             "input": req.model_dump(),
             **clinical,
         }
+        saved_to_db = False
+        if is_db_configured():
+            try:
+                saved_to_db = save_screening_record(result_payload)
+            except Exception as db_exc:
+                print(f"[GlucoSense DB Error] {db_exc}", file=sys.stderr, flush=True)
+                saved_to_db = False
+        result_payload["saved_to_db"] = saved_to_db
+        return result_payload
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Prediction error: {exc}") from exc

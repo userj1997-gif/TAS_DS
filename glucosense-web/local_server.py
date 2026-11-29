@@ -62,7 +62,7 @@ except ImportError:
     pyd.Field = lambda default=None, **kw: default
     sys.modules["pydantic"] = pyd
 
-from api.predict import PredictRequest, health, load_artifact, predict  # noqa: E402
+from api.predict import PredictRequest, get_history, health, load_artifact, predict, seed_history  # noqa: E402
 
 
 class GlucoSenseHandler(BaseHTTPRequestHandler):
@@ -87,6 +87,9 @@ class GlucoSenseHandler(BaseHTTPRequestHandler):
         if path == "/api/health":
             self._send_json(200, health())
             return
+        if path == "/api/history":
+            self._send_json(200, get_history())
+            return
 
         rel = "index.html" if path in ("/", "") else path.lstrip("/")
         file_path = (PUBLIC_DIR / rel).resolve()
@@ -103,7 +106,7 @@ class GlucoSenseHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = self.path.split("?", 1)[0]
-        if path != "/api/predict":
+        if path not in ("/api/predict", "/api/history/seed"):
             self._send_json(404, {"detail": "Not found"})
             return
 
@@ -111,6 +114,9 @@ class GlucoSenseHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length).decode("utf-8")
             payload = json.loads(raw)
+            if path == "/api/history/seed":
+                self._send_json(200, seed_history(payload))
+                return
             req = PredictRequest(**payload)
             result = predict(req)
             self._send_json(200, result)

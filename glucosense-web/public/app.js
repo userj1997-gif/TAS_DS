@@ -25,7 +25,7 @@ let activeResultRecord = null;
 let selectedHistoryId = null;
 let historyFilter = "all";
 let historyPage = 1;
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 let chart1Mode = "corr";
 let chart3Mode = "age";
 let previewDebounce = null;
@@ -533,7 +533,7 @@ async function submitPrediction() {
     const dates = formatNowDates();
     const idNum = String(Math.floor(1000 + Math.random() * 9000));
     const record = enrichRecord({
-      id: `GS-2026-${idNum}`,
+      id: data.id || `GS-2026-${idNum}`,
       ...dates,
       ...data,
     });
@@ -950,9 +950,16 @@ function renderHistorySection() {
   document.getElementById("history-count-label").textContent =
     filtered.length > 0 ? `Menampilkan ${startIdx + 1}–${endIdx} dari ${filtered.length} riwayat` : "0 riwayat ditemukan";
 
-  // Pagination controls
+  // Pagination controls (maksimal 3 tombol angka terlihat)
+  const maxVisible = 3;
+  let startPage = Math.max(1, historyPage - 1);
+  let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+  if (endPage - startPage + 1 < maxVisible) {
+    startPage = Math.max(1, endPage - maxVisible + 1);
+  }
+
   let pgHtml = `<button class="pg-btn" ${historyPage <= 1 ? "disabled" : ""} onclick="goHistoryPage(${historyPage - 1})">&lt;</button>`;
-  for (let p = 1; p <= totalPages; p++) {
+  for (let p = startPage; p <= endPage; p++) {
     pgHtml += `<button class="pg-btn ${p === historyPage ? "active" : ""}" onclick="goHistoryPage(${p})">${p}</button>`;
   }
   pgHtml += `<button class="pg-btn" ${historyPage >= totalPages ? "disabled" : ""} onclick="goHistoryPage(${historyPage + 1})">&gt;</button>`;
@@ -1106,6 +1113,24 @@ async function initHealth() {
   }
 }
 
+async function syncHistoryFromTiDB() {
+  try {
+    const res = await fetch("/api/history");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.source === "tidb" && Array.isArray(data.items) && data.items.length > 0) {
+      const seen = new Set(data.items.map((r) => r.id));
+      const merged = [...data.items, ...historyRecords.filter((r) => !seen.has(r.id))];
+      historyRecords = merged;
+      saveHistory();
+      selectedHistoryId = historyRecords[0]?.id || null;
+      renderHistorySection();
+    }
+  } catch (e) {
+    console.warn("TiDB history sync skipped:", e);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   historyRecords = loadHistory();
   selectedHistoryId = historyRecords[0]?.id || null;
@@ -1203,4 +1228,5 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAnalyticsCharts();
   renderHistorySection();
   initHealth();
+  syncHistoryFromTiDB();
 });

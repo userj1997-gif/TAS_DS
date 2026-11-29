@@ -1,0 +1,6 @@
+
+# Local environment secrets & Python cache
+.env
+glucosense-web/.env
+__pycache__/
+*.pyc
