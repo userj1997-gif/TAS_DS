@@ -762,8 +762,8 @@ const CHART3_BMI = [
 ];
 
 const CHART4_DATA = [
-  { label: "Penyakit Jantung (Ya)", pct: 32.14, text: "32,14% (vs 7,53%)", cls: "" },
-  { label: "Hipertensi (Ya)", pct: 27.90, text: "27,90% (vs 6,93%)", cls: "" },
+  { label: "Penyakit Jantung (Ya)", pct: 32.14, text: "32,14%", cls: "" },
+  { label: "Hipertensi (Ya)", pct: 27.90, text: "27,90%", cls: "" },
   { label: "Mantan Perokok (former)", pct: 17.00, text: "17,00%", cls: "c-mid" },
   { label: "Pernah Merokok (ever)", pct: 11.79, text: "11,79%", cls: "c-mid" },
   { label: "Berhenti (not current)", pct: 10.70, text: "10,70%", cls: "c-mid" },
@@ -829,7 +829,7 @@ function renderAnalyticsCharts() {
   document.getElementById("chart4-bars").innerHTML = CHART4_DATA.map((d) => {
     const w = Math.min(100, Math.round((d.pct / 38) * 100));
     return `
-      <div class="hbar-row" style="grid-template-columns:160px 1fr 124px;">
+      <div class="hbar-row" style="grid-template-columns:160px 1fr 64px;">
         <span class="hbar-label">${d.label}</span>
         <div class="hbar-track"><div class="hbar-fill ${d.cls}" style="width:${w}%"></div></div>
         <span style="text-align:right;font-size:12px;font-weight:700;color:#0D5C63;">${d.text}</span>
