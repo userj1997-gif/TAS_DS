@@ -286,96 +286,195 @@ def _build_clinical_analysis(
         },
     ]
 
-    # Dynamic impact scores (4 bars) computed directly from XGBoost TreeSHAP (pred_contribs=True)
-    gender_id = "Laki-laki" if req.gender == "Male" else ("Perempuan" if req.gender == "Female" else "Lainnya")
-    feature_meta = {
-        "HbA1c_level": {
-            "title": f"Kadar HbA1c ({req.HbA1c_level:.1f}%)",
-            "val_str": f"HbA1c {req.HbA1c_level:.1f}%",
-        },
-        "blood_glucose_level": {
-            "title": f"Kadar Gula Darah ({int(round(req.blood_glucose_level))} mg/dL)",
-            "val_str": f"Gula Darah {int(round(req.blood_glucose_level))} mg/dL",
-        },
-        "age": {
-            "title": f"Usia Pasien ({int(round(req.age))} thn)",
-            "val_str": f"Usia {int(round(req.age))} tahun",
-        },
-        "bmi": {
-            "title": f"BMI {bmi_cat} ({req.bmi:.1f} kg/m²)",
-            "val_str": f"BMI {req.bmi:.1f} ({bmi_cat})",
-        },
-        "hypertension": {
-            "title": f"Riwayat Hipertensi ({'Ya' if req.hypertension else 'Tidak'})",
-            "val_str": f"Hipertensi: {'Ya' if req.hypertension else 'Tidak'}",
-        },
-        "heart_disease": {
-            "title": f"Penyakit Jantung ({'Ya' if req.heart_disease else 'Tidak'})",
-            "val_str": f"Penyakit Jantung: {'Ya' if req.heart_disease else 'Tidak'}",
-        },
-        "smoking_history": {
-            "title": f"Riwayat Merokok ({smoke_id})",
-            "val_str": f"Merokok: {smoke_id}",
-        },
-        "gender": {
-            "title": f"Jenis Kelamin ({gender_id})",
-            "val_str": f"Jenis Kelamin: {gender_id}",
-        },
-    }
+    # Clinical priority-ordered factors (HbA1c -> Gula Darah -> BMI & Usia -> Komorbid / Gaya Hidup)
+    # Uses natural hospital/clinical Indonesian without ML jargon.
+    factors: list[dict[str, Any]] = []
 
-    contribs = xgb_contribs or {}
-    ranked_keys = sorted(contribs.keys(), key=lambda k: abs(contribs[k]), reverse=True)
-    total_abs = sum(abs(contribs[k]) for k in ranked_keys) or 1.0
-    max_abs = abs(contribs[ranked_keys[0]]) if ranked_keys else 1.0
-    max_abs = max(max_abs, 1e-6)
-
-    factors = []
-    for idx, k in enumerate(ranked_keys[:4]):
-        c_val = contribs[k]
-        share_pct = round(abs(c_val) / total_abs * 100.0, 1)
-        bar_score = int(np.clip(abs(c_val) / max_abs * 94.0, 14, 96))
-        meta = feature_meta[k]
-
-        if c_val >= 0:
-            direction_txt = "meningkatkan probabilitas risiko diabetes"
-            if share_pct >= 35 or (idx == 0 and share_pct >= 25):
-                lbl, tone = f"Dampak Sangat Besar ({share_pct:.0f}%)", "danger"
-            elif share_pct >= 18:
-                lbl, tone = f"Dampak Besar ({share_pct:.0f}%)", "danger"
-            elif share_pct >= 8:
-                lbl, tone = f"Dampak Sedang ({share_pct:.0f}%)", "warn"
-            else:
-                lbl, tone = f"Faktor Pendukung ({share_pct:.0f}%)", "info"
-        else:
-            direction_txt = "menekan / menurunkan probabilitas risiko diabetes"
-            lbl, tone = f"Menekan Risiko ({share_pct:.0f}%)", "safe"
-
+    # 1. HbA1c
+    if req.HbA1c_level >= 6.5:
         factors.append(
             {
-                "feature": k,
-                "title": meta["title"],
-                "score": bar_score,
-                "shap_value": round(c_val, 4),
-                "share_pct": share_pct,
-                "direction": "up" if c_val >= 0 else "down",
-                "impact_label": lbl,
-                "tone": tone,
-                "detail": f"{meta['val_str']} berkontribusi {share_pct:.1f}% dalam model XGBoost ({direction_txt}).",
+                "feature": "HbA1c_level",
+                "title": f"Kadar HbA1c ({req.HbA1c_level:.1f}%)",
+                "score": int(np.clip(72 + (req.HbA1c_level - 6.5) * 10, 74, 96)),
+                "impact_label": "Perhatian Utama",
+                "tone": "danger",
+                "detail": (
+                    f"Kadar HbA1c ({req.HbA1c_level:.1f}%) berada di atas ambang normal (<5,7%) "
+                    "— menjadi perhatian klinis utama yang perlu evaluasi lanjutan."
+                ),
+            }
+        )
+    elif req.HbA1c_level >= 5.7:
+        factors.append(
+            {
+                "feature": "HbA1c_level",
+                "title": f"Kadar HbA1c ({req.HbA1c_level:.1f}%)",
+                "score": 56,
+                "impact_label": "Perlu Pantauan",
+                "tone": "warn",
+                "detail": (
+                    f"Kadar HbA1c ({req.HbA1c_level:.1f}%) berada pada rentang pradiabetes (5,7–6,4%) "
+                    "— perlu pemantauan berkala."
+                ),
+            }
+        )
+    else:
+        factors.append(
+            {
+                "feature": "HbA1c_level",
+                "title": f"Kadar HbA1c ({req.HbA1c_level:.1f}%)",
+                "score": 22,
+                "impact_label": "Normal",
+                "tone": "safe",
+                "detail": f"Kadar HbA1c ({req.HbA1c_level:.1f}%) berada dalam batas normal (<5,7%).",
             }
         )
 
-    top1 = factors[0] if factors else None
-    top2 = factors[1] if len(factors) > 1 else None
-    xgb_note = (
-        f"Menurut kontribusi internal XGBoost (TreeSHAP), faktor paling dominan adalah {top1['title']} "
-        f"({top1['share_pct']:.1f}%) diikuti {top2['title']} ({top2['share_pct']:.1f}%)."
-        if top1 and top2
-        else "Kontribusi faktor dihitung langsung dari pohon keputusan model XGBoost."
-    )
+    # 2. Gula Darah
+    glu_int = int(round(req.blood_glucose_level))
+    if req.blood_glucose_level >= 200:
+        factors.append(
+            {
+                "feature": "blood_glucose_level",
+                "title": f"Kadar Gula Darah ({glu_int} mg/dL)",
+                "score": int(np.clip(70 + (req.blood_glucose_level - 200) * 0.25, 72, 94)),
+                "impact_label": "Dampak Besar",
+                "tone": "danger",
+                "detail": (
+                    f"Gula darah ({glu_int} mg/dL) tergolong tinggi (≥200 mg/dL) "
+                    "dan sangat memengaruhi peningkatan risiko."
+                ),
+            }
+        )
+    elif req.blood_glucose_level >= 140:
+        factors.append(
+            {
+                "feature": "blood_glucose_level",
+                "title": f"Kadar Gula Darah ({glu_int} mg/dL)",
+                "score": 52,
+                "impact_label": "Perlu Pantauan",
+                "tone": "warn",
+                "detail": (
+                    f"Gula darah ({glu_int} mg/dL) berada di rentang waspada (140–199 mg/dL) "
+                    "— disarankan pemantauan rutin."
+                ),
+            }
+        )
+    elif req.blood_glucose_level < 70:
+        factors.append(
+            {
+                "feature": "blood_glucose_level",
+                "title": f"Kadar Gula Darah ({glu_int} mg/dL)",
+                "score": 48,
+                "impact_label": "Hipoglikemia",
+                "tone": "warn",
+                "detail": (
+                    f"Kadar gula darah ({glu_int} mg/dL) berada di bawah batas normal (<70 mg/dL) "
+                    "— perlu perhatian medis."
+                ),
+            }
+        )
+    else:
+        factors.append(
+            {
+                "feature": "blood_glucose_level",
+                "title": f"Kadar Gula Darah ({glu_int} mg/dL)",
+                "score": 20,
+                "impact_label": "Normal",
+                "tone": "safe",
+                "detail": f"Kadar gula darah ({glu_int} mg/dL) masih dalam batas normal (<140 mg/dL).",
+            }
+        )
 
-    # Clinical takeaway box
+    # 3. BMI & Usia
+    age_int = int(round(req.age))
+    if req.bmi >= 30.0 or req.bmi >= 25.0 or req.age >= 45:
+        bmi_tone = "danger" if req.bmi >= 30.0 else "warn"
+        bmi_score = int(np.clip(38 + (max(req.bmi - 24, 0) * 2.2) + (max(req.age - 40, 0) * 0.5), 40, 76))
+        factors.append(
+            {
+                "feature": "bmi_age",
+                "title": f"BMI {bmi_cat} ({req.bmi:.1f}) & Usia ({age_int} thn)",
+                "score": bmi_score,
+                "impact_label": "Dampak Sedang",
+                "tone": bmi_tone,
+                "detail": (
+                    f"BMI {req.bmi:.1f} ({bmi_cat}) dan usia {age_int} tahun "
+                    "memberi kontribusi tambahan terhadap risiko metabolik."
+                ),
+            }
+        )
+    else:
+        factors.append(
+            {
+                "feature": "bmi_age",
+                "title": f"BMI {bmi_cat} ({req.bmi:.1f}) & Usia ({age_int} thn)",
+                "score": 20,
+                "impact_label": "Terkendali",
+                "tone": "safe",
+                "detail": (
+                    f"BMI {req.bmi:.1f} ({bmi_cat}) dan profil usia {age_int} tahun "
+                    "mendukung tingkat risiko yang terkendali."
+                ),
+            }
+        )
+
+    # 4. Komorbid / Gaya Hidup (ditampilkan bila ada hipertensi, penyakit jantung, atau riwayat merokok aktif/mantan)
+    comorbid_parts = []
+    if req.hypertension == 1:
+        comorbid_parts.append("hipertensi")
+    if req.heart_disease == 1:
+        comorbid_parts.append("penyakit jantung")
+    has_smoke_risk = req.smoking_history in ("current", "former", "ever")
+
+    if comorbid_parts or has_smoke_risk:
+        if comorbid_parts and has_smoke_risk:
+            c_title = "Riwayat Komorbid & Merokok"
+            c_detail = (
+                f"Adanya riwayat {' dan '.join(comorbid_parts)} serta status {smoke_id.lower()} "
+                "menjadi faktor pendukung yang perlu diwaspadai."
+            )
+            c_tone = "danger" if req.heart_disease == 1 else "warn"
+            c_score = 54
+        elif comorbid_parts:
+            c_title = f"Riwayat {' & '.join(p.title() for p in comorbid_parts)}"
+            c_detail = (
+                f"Adanya riwayat {' dan '.join(comorbid_parts)} menjadi faktor pendukung "
+                "yang perlu diwaspadai."
+            )
+            c_tone = "danger" if req.heart_disease == 1 else "warn"
+            c_score = 50
+        else:
+            c_title = f"Riwayat Merokok ({smoke_id})"
+            c_detail = (
+                f"Riwayat merokok ({smoke_id.lower()}) menjadi faktor gaya hidup "
+                "yang dapat memengaruhi profil risiko metabolik."
+            )
+            c_tone = "warn"
+            c_score = 36
+
+        factors.append(
+            {
+                "feature": "comorbid_lifestyle",
+                "title": c_title,
+                "score": c_score,
+                "impact_label": "Faktor Pendukung",
+                "tone": c_tone,
+                "detail": c_detail,
+            }
+        )
+
+    # Sort so elevated clinical risks (danger -> warn -> safe) always surface first while preserving HbA1c -> Gula -> BMI -> Komorbid tie-break
+    severity_rank = {"danger": 0, "warn": 1, "safe": 2}
+    factors.sort(key=lambda item: severity_rank.get(item["tone"], 2))
+
+    # Clinical takeaway box (natural hospital language)
     if risk_tier == "high":
-        conclusion_note = xgb_note
+        conclusion_note = (
+            f"Kombinasi HbA1c ({req.HbA1c_level:.1f}%) dan Gula Darah ({glu_int} mg/dL) "
+            "memerlukan evaluasi klinis lanjutan serta konfirmasi pemeriksaan laboratorium resmi."
+        )
         recommendations = [
             {
                 "num": "01",
@@ -397,7 +496,10 @@ def _build_clinical_analysis(
             },
         ]
     elif risk_tier == "medium":
-        conclusion_note = xgb_note
+        conclusion_note = (
+            f"Nilai HbA1c ({req.HbA1c_level:.1f}%) dan Gula Darah ({glu_int} mg/dL) "
+            "menempatkan pasien pada zona waspada; pemantauan rutin dan perbaikan gaya hidup sangat dianjurkan."
+        )
         recommendations = [
             {
                 "num": "01",
@@ -419,7 +521,10 @@ def _build_clinical_analysis(
             },
         ]
     else:
-        conclusion_note = xgb_note
+        conclusion_note = (
+            f"Indikator klinis utama (HbA1c {req.HbA1c_level:.1f}% dan Gula Darah {glu_int} mg/dL) "
+            "berada dalam rentang terkendali dengan indikasi risiko diabetes yang rendah."
+        )
         recommendations = [
             {
                 "num": "01",
@@ -441,11 +546,26 @@ def _build_clinical_analysis(
             },
         ]
 
-    # Top trigger pills derived directly from XGBoost positive contributors
-    pos_keys = [k for k in ranked_keys if contribs.get(k, 0.0) > 0]
-    triggers = [feature_meta[k]["val_str"] for k in pos_keys[:3]]
+    # Top clinical trigger pills for History detail panel
+    triggers = []
+    if req.HbA1c_level >= 6.5:
+        triggers.append("HbA1c ≥ 6.5%")
+    elif req.HbA1c_level >= 5.7:
+        triggers.append("HbA1c Pradiabetes")
+    if req.blood_glucose_level >= 200:
+        triggers.append("Gula Darah ≥ 200 mg/dL")
+    elif req.blood_glucose_level >= 140:
+        triggers.append("Gula Darah ≥ 140 mg/dL")
+    if req.bmi >= 30:
+        triggers.append("BMI Obesitas")
+    elif req.bmi >= 25:
+        triggers.append("BMI Overweight")
+    if req.hypertension == 1:
+        triggers.append("Hipertensi")
+    if req.heart_disease == 1:
+        triggers.append("Penyakit Jantung")
     if not triggers:
-        triggers = [feature_meta[k]["val_str"] for k in ranked_keys[:2]] or ["Indikator Terkendali"]
+        triggers.append("Indikator Terkendali")
 
     return {
         "risk_tier": risk_tier,

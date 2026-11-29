@@ -35,11 +35,18 @@
             </svg>
           </button>
 
-          <button class="nav-btn" id="nav-analytics" onclick="navigateTo('analytics')" title="02 — Analitik & Riwayat Skrining">
+          <button class="nav-btn" id="nav-analytics" onclick="navigateTo('analytics')" title="02 — Analitik Faktor Risiko">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="20" x2="18" y2="10"/>
               <line x1="12" y1="20" x2="12" y2="4"/>
               <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+          </button>
+
+          <button class="nav-btn" id="nav-history" onclick="navigateTo('history')" title="03 — Riwayat Skrining Pasien">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <polyline points="12 7 12 12 15.5 14"/>
             </svg>
           </button>
         </nav>
@@ -122,7 +129,7 @@
         <div class="card">
           <div class="card-head">
             <h3>Riwayat Pengecekan Terbaru</h3>
-            <button class="link-teal" onclick="navigateTo('analytics')">Lihat Semua Riwayat &rarr;</button>
+            <button class="link-teal" onclick="navigateTo('history')">Lihat Semua Riwayat &rarr;</button>
           </div>
           <div class="table-wrap">
             <table class="gs-table">
@@ -152,9 +159,7 @@
             <p class="page-subtitle">Masukkan kadar gula darah, HbA1c, BMI, dan riwayat kesehatan untuk mengetahui status risiko diabetes.</p>
           </div>
           <div class="header-actions">
-            <button class="btn-preset active" id="preset-normal" onclick="applyPreset('normal')">Contoh Normal</button>
-            <button class="btn-preset" id="preset-high" onclick="applyPreset('high')">Contoh Risiko Tinggi</button>
-            <button class="btn-preset" id="preset-reset" onclick="applyPreset('reset')">Reset</button>
+            <button class="btn-preset" id="preset-reset" onclick="applyPreset('reset')">&#8635; Reset</button>
           </div>
         </header>
 
@@ -320,7 +325,7 @@
             <div class="card preview-factors-card">
               <h3>Faktor Paling Berpengaruh</h3>
               <ul class="lime-accent-list" id="preview-factors-list"></ul>
-              <p class="tiny-disclaimer">*Hasil prediksi ini merupakan skrining awal berbasis Machine Learning dan bukan pengganti diagnosis dokter.</p>
+              <p class="tiny-disclaimer">*Hasil ini merupakan skrining awal berbasis sistem pendukung keputusan klinis dan bukan pengganti diagnosis dokter.</p>
             </div>
           </div>
         </div>
@@ -396,23 +401,25 @@
         <div class="card reco-card-wrap">
           <h3 class="mb-14">Rekomendasi Langkah Selanjutnya</h3>
           <div class="reco-grid" id="res-reco-grid"></div>
-          <p class="tiny-disclaimer mt-12">*Hasil ini merupakan prediksi skrining awal berbasis model Machine Learning dan bukan diagnosis medis resmi.</p>
+          <p class="tiny-disclaimer mt-12">*Hasil ini merupakan skrining awal berbasis sistem pendukung keputusan klinis dan bukan pengganti diagnosis dokter.</p>
         </div>
       </section>
 
-      <!-- ==================== VIEW 02: ANALITIK & RIWAYAT SKRINING ==================== -->
+      <!-- ==================== VIEW 02: ANALITIK FAKTOR RISIKO ==================== -->
       <section id="view-analytics" class="page-view">
         <header class="page-header">
           <div>
             <div class="title-row">
-              <h1 class="page-title">ANALITIK &amp; RIWAYAT SKRINING</h1>
+              <h1 class="page-title">ANALITIK FAKTOR RISIKO</h1>
               <span class="lime-pill-title">GLUCOSENSE</span>
             </div>
-            <p class="page-subtitle">Analisis faktor pengaruh risiko diabetes dan catatan lengkap riwayat pengecekan pasien.</p>
+            <p class="page-subtitle">Pemetaan pengaruh indikator kesehatan, komorbid, dan gaya hidup terhadap risiko diabetes melitus dari 100.000 catatan pasien.</p>
           </div>
-          <div class="header-actions">
-            <button class="btn-outline" onclick="exportHistoryCsv()">&darr; Ekspor CSV</button>
-            <button class="btn-lime btn-lime-sm" onclick="navigateTo('form')">+ Skrining Baru</button>
+          <div class="header-actions no-print">
+            <button class="btn-teal-pdf" onclick="exportAnalyticsPdf()">
+              <span>Ekspor PDF</span>
+              <span class="pdf-icon-circle">&darr;</span>
+            </button>
           </div>
         </header>
 
@@ -508,8 +515,32 @@
           </div>
         </div>
 
-        <!-- Section 2: Riwayat Skrining Pasien -->
-        <div class="history-section">
+        <!-- Single Thin Footer Disclaimer for Analytics -->
+        <footer class="single-footer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#647780" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span>Data bersumber dari analisis eksploratif 100.000 catatan pasien (Diabetes Prediction Dataset) sebagai edukasi dan pendukung deteksi dini, bukan pengganti diagnosis dokter.</span>
+        </footer>
+      </section>
+
+      <!-- ==================== VIEW 03: RIWAYAT SKRINING PASIEN ==================== -->
+      <section id="view-history" class="page-view">
+        <header class="page-header">
+          <div>
+            <div class="title-row">
+              <h1 class="page-title">RIWAYAT SKRINING</h1>
+              <span class="lime-pill-title">GLUCOSENSE</span>
+            </div>
+            <p class="page-subtitle">Pantau catatan hasil pengecekan sebelumnya, perbandingan indikator lab, dan detail rekomendasi klinis.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-outline" onclick="exportHistoryCsv()">&darr; Ekspor CSV</button>
+            <button class="btn-lime btn-lime-sm" onclick="navigateTo('form')">+ Skrining Baru</button>
+          </div>
+        </header>
+
+        <div class="history-section" style="margin-top:0;">
           <div class="history-subheader">
             <div class="history-title-wrap">
               <span class="teal-bar-accent"></span>

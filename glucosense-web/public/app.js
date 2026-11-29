@@ -240,9 +240,22 @@ function navigateTo(view) {
   } else if (view === "analytics") {
     document.getElementById("nav-analytics").classList.add("active");
     renderAnalyticsCharts();
+  } else if (view === "history") {
+    document.getElementById("nav-history").classList.add("active");
     renderHistorySection();
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function exportAnalyticsPdf() {
+  document.body.classList.add("printing-analytics");
+  const cleanup = () => {
+    document.body.classList.remove("printing-analytics");
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  window.print();
+  setTimeout(cleanup, 1500);
 }
 
 // ==================== VIEW 00: HOME ====================
@@ -480,8 +493,19 @@ function updateLivePreviewUI(data) {
 
   const list = document.getElementById("preview-factors-list");
   list.innerHTML = (data.factors || [])
-    .slice(0, 3)
-    .map((f) => `<li>&bull; ${f.detail || f.title}</li>`)
+    .slice(0, 4)
+    .map((f) => {
+      const dotCls =
+        f.tone === "danger" ? "fdot-danger" : f.tone === "warn" ? "fdot-warn" : f.tone === "safe" ? "fdot-safe" : "fdot-info";
+      return `
+        <li class="factor-row-item">
+          <span class="factor-dot ${dotCls}"></span>
+          <div class="factor-text-col">
+            <span class="factor-title-bold">${f.title}</span>
+            <span class="factor-desc-clinical">${f.detail || ""}</span>
+          </div>
+        </li>`;
+    })
     .join("");
 }
 
@@ -563,19 +587,25 @@ function renderResultView(rawRec) {
     )
     .join("");
 
-  // 4 Impact bars
+  // 4 Impact bars (with clinical status dot + description)
   document.getElementById("res-factors-bars").innerHTML = rec.factors
     .map((f, idx) => {
-      const fillCls = idx <= 1 ? "" : idx === 2 ? "f-med" : "f-low";
+      const fillCls = f.tone === "danger" ? "" : f.tone === "warn" ? "f-med" : "f-low";
+      const dotCls =
+        f.tone === "danger" ? "fdot-danger" : f.tone === "warn" ? "fdot-warn" : f.tone === "safe" ? "fdot-safe" : "fdot-info";
       return `
         <div>
           <div class="impact-item-top">
-            <span>${f.title}</span>
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <span class="factor-dot ${dotCls}" style="margin-top:0;"></span>
+              <span>${f.title}</span>
+            </span>
             <span class="risk-pill ${tonePillClass(f.tone)}">${f.impact_label}</span>
           </div>
           <div class="impact-track">
             <div class="impact-fill ${fillCls}" style="width:${f.score}%"></div>
           </div>
+          ${f.detail ? `<div style="font-size:12.5px;color:#475569;margin-top:5px;line-height:1.45;">${f.detail}</div>` : ""}
         </div>`;
     })
     .join("");
@@ -682,16 +712,26 @@ function openPdfPreview(record) {
     <div class="a4-factors-grid">
       ${rec.factors
         .map(
-          (f, idx) => `
+          (f) => {
+            const dotCls =
+              f.tone === "danger" ? "fdot-danger" : f.tone === "warn" ? "fdot-warn" : f.tone === "safe" ? "fdot-safe" : "fdot-info";
+            const fillCls = f.tone === "danger" ? "" : f.tone === "warn" ? "f-med" : "f-low";
+            const lblColor = f.tone === "danger" ? "#DC2626" : f.tone === "warn" ? "#D97706" : "#15803D";
+            return `
         <div class="a4-factor-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;margin-bottom:6px;">
-            <span>${f.title}</span>
-            <span style="color:${f.tone === "danger" ? "#DC2626" : f.tone === "warn" ? "#B45309" : "#0D5C63"};">${f.impact_label}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;margin-bottom:5px;">
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              <span class="factor-dot ${dotCls}" style="margin-top:0;width:7px;height:7px;"></span>
+              <span>${f.title}</span>
+            </span>
+            <span style="color:${lblColor};">${f.impact_label}</span>
           </div>
-          <div class="impact-track" style="height:7px;">
-            <div class="impact-fill ${idx === 2 ? "f-med" : idx === 3 ? "f-low" : ""}" style="width:${f.score}%"></div>
+          <div class="impact-track" style="height:6px;margin-bottom:5px;">
+            <div class="impact-fill ${fillCls}" style="width:${f.score}%"></div>
           </div>
-        </div>`
+          ${f.detail ? `<div style="font-size:10.5px;color:#475569;line-height:1.4;">${f.detail}</div>` : ""}
+        </div>`;
+          }
         )
         .join("")}
     </div>
@@ -711,7 +751,7 @@ function openPdfPreview(record) {
 
     <div class="a4-footer">
       <div class="a4-disclaimer-box">
-        <strong>PERHATIAN:</strong> Dokumen ini dihasilkan secara otomatis oleh sistem skrining berbasis Machine Learning (GlucoSense) sebagai alat bantu deteksi dini dan <strong>BUKAN</strong> merupakan diagnosis medis resmi.
+        <strong>PERHATIAN:</strong> Hasil ini merupakan skrining awal berbasis sistem pendukung keputusan klinis (GlucoSense) dan <strong>BUKAN</strong> merupakan pengganti diagnosis dokter.
       </div>
     </div>
   `;

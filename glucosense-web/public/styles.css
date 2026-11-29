@@ -783,18 +783,48 @@ body {
 .badge-danger { background: #FEE2E2; color: #DC2626; }
 .badge-safe { background: #D1FAE5; color: #047857; }
 
-.preview-factors-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+.preview-factors-card h3 { font-size: 15.5px; font-weight: 700; margin-bottom: 14px; color: var(--text); }
 .lime-accent-list {
   list-style: none;
   border-left: 3.5px solid var(--lime);
-  padding-left: 14px;
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  font-size: 12.5px;
-  color: var(--text);
+  gap: 12px;
 }
-.tiny-disclaimer { font-size: 11px; color: var(--muted); margin-top: 14px; }
+.factor-row-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.factor-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+.fdot-danger { background: #DC2626; }
+.fdot-warn { background: #D97706; }
+.fdot-safe { background: #15803D; }
+.fdot-info { background: var(--teal); }
+.factor-text-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.factor-title-bold {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+}
+.factor-desc-clinical {
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.55;
+}
+.tiny-disclaimer { font-size: 11.5px; color: var(--muted); margin-top: 16px; line-height: 1.5; }
 
 /* ==================== RESULT VIEW (01B) ==================== */
 .back-link-row { margin-bottom: -14px; }
@@ -1384,8 +1414,10 @@ body {
 }
 
 /* ==================== PRINT A4 RULES (EXACT 1-PAGE A4) ==================== */
+@page { size: A4 portrait; margin: 7mm; }
+@page analytics_landscape { size: A4 landscape; margin: 7mm; }
+
 @media print {
-  @page { size: A4 portrait; margin: 7mm; }
   html, body {
     background: #FFFFFF !important;
     margin: 0 !important;
@@ -1396,6 +1428,65 @@ body {
   .app-shell, .no-print, #modal-info {
     display: none !important;
   }
+  /* Special mode: printing Analytics dashboard page as a crisp 1-page A4 Landscape PDF */
+  body.printing-analytics {
+    zoom: 0.78;
+  }
+  body.printing-analytics .app-shell {
+    display: block !important;
+  }
+  body.printing-analytics .main-viewport {
+    display: block !important;
+    margin-left: 0 !important;
+    padding: 4px 6px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  body.printing-analytics #modal-pdf,
+  body.printing-analytics .sidebar {
+    display: none !important;
+  }
+  body.printing-analytics #view-analytics {
+    page: analytics_landscape;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+  body.printing-analytics .page-title { font-size: 20px !important; }
+  body.printing-analytics .lime-pill-title { font-size: 18px !important; padding: 2px 10px !important; }
+  body.printing-analytics .page-subtitle { font-size: 11.5px !important; margin-top: 2px !important; }
+  body.printing-analytics .kpi-grid-4 {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 10px !important;
+  }
+  body.printing-analytics .kpi-card { padding: 10px 13px !important; }
+  body.printing-analytics .kpi-val { font-size: 18px !important; margin-bottom: 3px !important; }
+  body.printing-analytics .kpi-desc { font-size: 10.5px !important; }
+  body.printing-analytics .analytics-grid-top {
+    grid-template-columns: 1.25fr 1fr !important;
+    gap: 12px !important;
+  }
+  body.printing-analytics .analytics-grid-bottom {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 12px !important;
+  }
+  body.printing-analytics .card {
+    padding: 13px 16px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  body.printing-analytics .card-head { margin-bottom: 8px !important; }
+  body.printing-analytics .card-head h3 { font-size: 13.5px !important; }
+  body.printing-analytics .mini-toggle button { white-space: nowrap !important; font-size: 10.5px !important; padding: 4px 9px !important; }
+  body.printing-analytics .hbar-chart { gap: 7px !important; margin: 4px 0 10px !important; }
+  body.printing-analytics .hbar-row { font-size: 11.5px !important; }
+  body.printing-analytics .cmp-card { padding: 7px 11px !important; }
+  body.printing-analytics .profile-compare-list { gap: 7px !important; }
+  body.printing-analytics .vbar-chart { height: 155px !important; padding: 12px 6px 6px !important; }
+  body.printing-analytics .callout-mint,
+  body.printing-analytics .callout-lime { padding: 7px 11px !important; font-size: 11px !important; }
+  body.printing-analytics .single-footer { font-size: 10.5px !important; padding-top: 2px !important; }
   #modal-pdf {
     position: static !important;
     inset: auto !important;
