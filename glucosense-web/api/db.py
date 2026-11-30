@@ -36,6 +36,9 @@ CREATE_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS screening_records (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   record_id VARCHAR(32) NOT NULL UNIQUE,
+  patient_name VARCHAR(120) DEFAULT '',
+  birth_place VARCHAR(80) DEFAULT '',
+  birth_date DATE NULL,
   gender VARCHAR(16) NOT NULL,
   age DECIMAL(5, 2) NOT NULL,
   hypertension TINYINT NOT NULL,
@@ -101,6 +104,15 @@ def ensure_table() -> None:
     with _get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(CREATE_TABLE_SQL)
+            for col_sql in (
+                "ALTER TABLE screening_records ADD COLUMN IF NOT EXISTS patient_name VARCHAR(120) DEFAULT '' AFTER record_id",
+                "ALTER TABLE screening_records ADD COLUMN IF NOT EXISTS birth_place VARCHAR(80) DEFAULT '' AFTER patient_name",
+                "ALTER TABLE screening_records ADD COLUMN IF NOT EXISTS birth_date DATE NULL AFTER birth_place",
+            ):
+                try:
+                    cur.execute(col_sql)
+                except Exception:
+                    pass
     _TABLE_READY = True
 
 
@@ -109,24 +121,36 @@ def save_screening_record(record: dict[str, Any]) -> bool:
         return False
     ensure_table()
     inp = record.get("input", {})
+    patient_name = str(record.get("patient_name") or inp.get("patient_name") or "").strip()[:120]
+    birth_place = str(record.get("birth_place") or inp.get("birth_place") or "").strip()[:80]
+    raw_bdate = str(record.get("birth_date") or inp.get("birth_date") or "").strip()[:10]
+    birth_date = raw_bdate if len(raw_bdate) == 10 and raw_bdate[4] == "-" else None
     ts = str(record.get("timestamp", "2026-11-29T00:00:00")).replace("T", " ")[:19]
     sql = """
     INSERT INTO screening_records (
-      record_id, gender, age, hypertension, heart_disease, smoking_history,
+      record_id, patient_name, birth_place, birth_date,
+      gender, age, hypertension, heart_disease, smoking_history,
       bmi, hba1c_level, blood_glucose_level, prediction, probability_pct,
       risk_tier, risk_badge, short_status, summary, screened_at, raw_json
     ) VALUES (
-      %s, %s, %s, %s, %s, %s,
+      %s, %s, %s, %s,
+      %s, %s, %s, %s, %s,
       %s, %s, %s, %s, %s,
       %s, %s, %s, %s, %s, %s
     )
     ON DUPLICATE KEY UPDATE
+      patient_name = VALUES(patient_name),
+      birth_place = VALUES(birth_place),
+      birth_date = VALUES(birth_date),
       probability_pct = VALUES(probability_pct),
       risk_tier = VALUES(risk_tier),
       raw_json = VALUES(raw_json)
     """
     params = (
         str(record["id"]),
+        patient_name,
+        birth_place,
+        birth_date,
         str(inp.get("gender", "Female")),
         float(inp.get("age", 0)),
         int(inp.get("hypertension", 0)),

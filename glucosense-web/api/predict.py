@@ -115,6 +115,10 @@ class PredictRequest(BaseModel):
     bmi: float = Field(..., ge=10.0, le=95.0)
     HbA1c_level: float = Field(..., ge=3.0, le=15.0)
     blood_glucose_level: float = Field(..., ge=40.0, le=450.0)
+    patient_name: str = Field(default="")
+    birth_place: str = Field(default="")
+    birth_date: str = Field(default="")
+    save: bool = Field(default=True)
 
 
 def _bmi_category(bmi: float) -> tuple[str, str]:
@@ -679,18 +683,21 @@ def predict(req: PredictRequest) -> dict[str, Any]:
         }
         result_payload = {
             **date_fields,
+            "patient_name": req.patient_name.strip(),
+            "birth_place": req.birth_place.strip(),
+            "birth_date": req.birth_date.strip(),
             "prediction": pred_class,
             "probability": round(prob, 4),
             "probability_pct": prob_pct,
             "threshold": threshold,
             "latency_ms": latency_ms,
-            "model_name": art.get("model_name", "XGBoost (Tuning)"),
-            "model_full_name": art.get("model_full_name", "XGBoost Classifier (Tuning: lr=0.1, depth=3, n_est=200)"),
+            "model_name": art.get("model_name", "XGBoost (Hyper Tuning)"),
+            "model_full_name": art.get("model_full_name", "XGBoost Classifier (Hyper Tuning: lr=0.05, depth=6, n_est=150, sub=0.75, col=0.7, mcw=5, lam=2.0)"),
             "input": req.model_dump(),
             **clinical,
         }
         saved_to_db = False
-        if is_db_configured():
+        if req.save and is_db_configured():
             try:
                 saved_to_db = save_screening_record(result_payload)
             except Exception as db_exc:

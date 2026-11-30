@@ -7,6 +7,9 @@ USE glucosense;
 CREATE TABLE IF NOT EXISTS screening_records (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   record_id VARCHAR(32) NOT NULL UNIQUE,
+  patient_name VARCHAR(120) DEFAULT '',
+  birth_place VARCHAR(80) DEFAULT '',
+  birth_date DATE NULL,
   gender VARCHAR(16) NOT NULL,
   age DECIMAL(5, 2) NOT NULL,
   hypertension TINYINT NOT NULL,

@@ -169,6 +169,28 @@
           <div class="card form-card">
             <div class="form-sec-title">
               <span class="step-badge">1</span>
+              <h3>Identitas Pasien</h3>
+            </div>
+
+            <div class="input-panel">
+              <div class="input-label">Nama Lengkap Pasien</div>
+              <input type="text" id="inp-patient-name" class="patient-text-input" placeholder="Masukkan nama lengkap pasien (contoh: Budi Santoso)" maxlength="120" />
+            </div>
+
+            <div class="input-row-2">
+              <div class="input-panel">
+                <div class="input-label">Tempat Lahir</div>
+                <input type="text" id="inp-birth-place" class="patient-text-input" placeholder="Contoh: Salatiga" maxlength="80" />
+              </div>
+
+              <div class="input-panel">
+                <div class="input-label">Tanggal Lahir</div>
+                <input type="date" id="inp-birth-date" class="patient-text-input" onchange="syncAgeFromBirthDate()" />
+              </div>
+            </div>
+
+            <div class="form-sec-title mt-20">
+              <span class="step-badge">2</span>
               <h3>Indikator Utama (Gula Darah &amp; Fisik)</h3>
             </div>
 
@@ -222,7 +244,7 @@
             </div>
 
             <div class="form-sec-title mt-20">
-              <span class="step-badge">2</span>
+              <span class="step-badge">3</span>
               <h3>Profil &amp; Riwayat Kesehatan</h3>
             </div>
 

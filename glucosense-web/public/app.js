@@ -334,7 +334,36 @@ function openResultById(id) {
 }
 
 // ==================== VIEW 01A: INTERACTIVE FORM ====================
-function getFormPayload() {
+function getPatientMeta(rec) {
+  const inp = rec?.input || {};
+  const name = (rec?.patient_name || inp.patient_name || "").trim();
+  const place = (rec?.birth_place || inp.birth_place || "").trim();
+  const bdate = (rec?.birth_date || inp.birth_date || "").trim();
+  let ttl = "";
+  if (place && bdate) ttl = `${place}, ${formatDateFromIso(bdate).dateShort}`;
+  else if (bdate) ttl = formatDateFromIso(bdate).dateShort;
+  else if (place) ttl = place;
+  return { name, place, bdate, ttl };
+}
+
+function syncAgeFromBirthDate() {
+  const bdate = document.getElementById("inp-birth-date")?.value || "";
+  if (!bdate) return;
+  const parts = bdate.split("-").map(Number);
+  if (parts.length !== 3) return;
+  const dob = new Date(parts[0], parts[1] - 1, parts[2]);
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const mDiff = today.getMonth() - dob.getMonth();
+  if (mDiff < 0 || (mDiff === 0 && today.getDate() < dob.getDate())) age -= 1;
+  if (age >= 1 && age <= 110) {
+    document.getElementById("inp-age").value = age;
+    syncFormBadges();
+    scheduleLivePreview();
+  }
+}
+
+function getFormPayload(isSubmit = false) {
   const gender = document.querySelector("#seg-gender .seg-btn.active")?.dataset.val || "Female";
   const hypertension = Number(document.querySelector("#seg-hypertension .seg-btn.active")?.dataset.val || 0);
   const heart_disease = Number(document.querySelector("#seg-heart .seg-btn.active")?.dataset.val || 0);
@@ -343,8 +372,14 @@ function getFormPayload() {
   const bmi = Math.min(95, Math.max(10, Number(document.getElementById("inp-bmi").value) || 24.0));
   const HbA1c_level = Number(document.getElementById("inp-hba1c").value) || 5.5;
   const blood_glucose_level = Number(document.getElementById("inp-glucose").value) || 120;
+  const patient_name = (document.getElementById("inp-patient-name")?.value || "").trim();
+  const birth_place = (document.getElementById("inp-birth-place")?.value || "").trim();
+  const birth_date = (document.getElementById("inp-birth-date")?.value || "").trim();
 
-  return { gender, age, hypertension, heart_disease, smoking_history, bmi, HbA1c_level, blood_glucose_level };
+  return {
+    gender, age, hypertension, heart_disease, smoking_history, bmi, HbA1c_level, blood_glucose_level,
+    patient_name, birth_place, birth_date, save: Boolean(isSubmit),
+  };
 }
 
 function syncFormBadges() {
@@ -915,7 +950,8 @@ function renderHistorySection() {
       if (recDate !== historyDateFilter) return false;
     }
     if (q) {
-      const hay = `${r.dateTime} ${genderId(r.input.gender)} ${r.input.age} ${r.short_status} ${r.input.HbA1c_level} ${r.input.blood_glucose_level}`.toLowerCase();
+      const pm = getPatientMeta(r);
+      const hay = `${r.dateTime} ${pm.name} ${pm.ttl} ${genderId(r.input.gender)} ${r.input.age} ${r.short_status} ${r.input.HbA1c_level} ${r.input.blood_glucose_level}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -941,17 +977,21 @@ function renderHistorySection() {
     tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#647780;padding:28px;">Tidak ada riwayat skrining yang cocok dengan filter.</td></tr>`;
   } else {
     tbody.innerHTML = pageItems
-      .map(
-        (r) => `
+      .map((r) => {
+        const pm = getPatientMeta(r);
+        const profileHtml = pm.name
+          ? `<strong>${pm.name}</strong><div style="font-size:11px;color:#647780;">${genderId(r.input.gender)}, ${Math.round(r.input.age)} thn${pm.ttl ? ` &bull; ${pm.ttl}` : ""}</div>`
+          : `<strong>${genderId(r.input.gender)}, ${Math.round(r.input.age)} thn</strong>`;
+        return `
       <tr class="${r.id === selectedHistoryId ? "row-selected" : ""}" onclick="selectHistoryRow('${r.id}')">
         <td>${r.dateTime}</td>
-        <td><strong>${genderId(r.input.gender)}, ${Math.round(r.input.age)} thn</strong></td>
+        <td>${profileHtml}</td>
         <td class="td-teal">${Number(r.input.HbA1c_level).toFixed(1)}%</td>
         <td class="td-teal">${Math.round(r.input.blood_glucose_level)} mg/dL</td>
         <td>${Number(r.input.bmi).toFixed(1)}</td>
         <td class="text-right"><span class="risk-pill ${riskPillClass(r.risk_tier)}">${r.short_status}</span></td>
-      </tr>`
-      )
+      </tr>`;
+      })
       .join("");
   }
 
@@ -1064,18 +1104,22 @@ function openPeriodPdfReport(days) {
       : "";
 
   const rowsHtml = items
-    .map(
-      (r, idx) => `
+    .map((r, idx) => {
+      const pm = getPatientMeta(r);
+      const prof = pm.name
+        ? `<strong>${pm.name}</strong><br/><span style="font-size:10px;color:#647780;">${genderId(r.input.gender)}, ${Math.round(r.input.age)} thn${pm.ttl ? ` • ${pm.ttl}` : ""}</span>`
+        : `<strong>${genderId(r.input.gender)}, ${Math.round(r.input.age)} thn</strong>`;
+      return `
       <tr>
         <td>${idx + 1}</td>
         <td>${r.dateTime}</td>
-        <td><strong>${genderId(r.input.gender)}, ${Math.round(r.input.age)} thn</strong></td>
+        <td>${prof}</td>
         <td class="td-teal">${Number(r.input.HbA1c_level).toFixed(1)}%</td>
         <td class="td-teal">${Math.round(r.input.blood_glucose_level)} mg/dL</td>
         <td>${Number(r.input.bmi).toFixed(1)}</td>
         <td class="text-right"><span class="risk-pill ${riskPillClass(r.risk_tier)}" style="font-size:10px;padding:3px 8px;">${r.short_status}</span></td>
-      </tr>`
-    )
+      </tr>`;
+    })
     .join("");
 
   const sheetEl = document.getElementById("a4-sheet-content");
@@ -1468,6 +1512,7 @@ function renderHistoryDetailPanel(rawRec) {
   const bmiInfo = bmiCategory(inp.bmi);
   const smokeTxt = SMOKE_LABELS[inp.smoking_history] || inp.smoking_history;
 
+  const pm = getPatientMeta(rec);
   panel.innerHTML = `
     <div>
       <div class="card-head">
@@ -1479,6 +1524,8 @@ function renderHistoryDetailPanel(rawRec) {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
           <span class="risk-pill ${riskPillClass(rec.risk_tier)}">${rec.short_status.toUpperCase()}</span>
         </div>
+        ${pm.name ? `<div style="font-size:13.5px;font-weight:800;color:#0F2A30;margin-bottom:2px;">${pm.name}</div>` : ""}
+        ${pm.ttl ? `<div style="font-size:11.5px;color:#647780;margin-bottom:4px;">TTL: ${pm.ttl}</div>` : ""}
         <div style="font-size:12px;color:#334155;">
           ${genderId(inp.gender)} &bull; ${Math.round(inp.age)} Thn &bull; ${smokeTxt} &bull; Hipertensi: ${inp.hypertension ? "Ya" : "Tidak"}
         </div>
@@ -1522,21 +1569,27 @@ function openPdfPreviewById(id) {
 
 // ==================== CSV EXPORT ====================
 function exportHistoryCsv() {
-  const headers = ["ID", "Tanggal", "Jenis Kelamin", "Usia", "HbA1c (%)", "Gula Darah (mg/dL)", "BMI", "Hipertensi", "Penyakit Jantung", "Merokok", "Probabilitas (%)", "Status"];
-  const rows = historyRecords.map((r) => [
-    r.id,
-    `"${r.dateTime}"`,
-    genderId(r.input.gender),
-    r.input.age,
-    r.input.HbA1c_level,
-    r.input.blood_glucose_level,
-    r.input.bmi,
-    r.input.hypertension ? "Ya" : "Tidak",
-    r.input.heart_disease ? "Ya" : "Tidak",
-    `"${SMOKE_LABELS[r.input.smoking_history] || r.input.smoking_history}"`,
-    r.probability_pct,
-    `"${r.short_status}"`,
-  ]);
+  const headers = ["ID", "Tanggal", "Nama Lengkap", "Tempat Lahir", "Tanggal Lahir", "Jenis Kelamin", "Usia", "HbA1c (%)", "Gula Darah (mg/dL)", "BMI", "Hipertensi", "Penyakit Jantung", "Merokok", "Probabilitas (%)", "Status"];
+  const rows = historyRecords.map((r) => {
+    const pm = getPatientMeta(r);
+    return [
+      r.id,
+      `"${r.dateTime}"`,
+      `"${pm.name}"`,
+      `"${pm.place}"`,
+      `"${pm.bdate}"`,
+      genderId(r.input.gender),
+      r.input.age,
+      r.input.HbA1c_level,
+      r.input.blood_glucose_level,
+      r.input.bmi,
+      r.input.hypertension ? "Ya" : "Tidak",
+      r.input.heart_disease ? "Ya" : "Tidak",
+      `"${SMOKE_LABELS[r.input.smoking_history] || r.input.smoking_history}"`,
+      r.probability_pct,
+      `"${r.short_status}"`,
+    ];
+  });
   const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
