@@ -363,15 +363,99 @@ function syncAgeFromBirthDate() {
   }
 }
 
+function validateFormInputs(requireIdentity = false) {
+  const errors = [];
+  const invalidIds = [];
+
+  const nameEl = document.getElementById("inp-patient-name");
+  const placeEl = document.getElementById("inp-birth-place");
+  const dateEl = document.getElementById("inp-birth-date");
+  const bmiEl = document.getElementById("inp-bmi");
+  const ageEl = document.getElementById("inp-age");
+
+  // Clear previous invalid highlights
+  [nameEl, placeEl, dateEl, bmiEl, ageEl].forEach((el) => el?.classList.remove("input-invalid"));
+
+  const patient_name = (nameEl?.value || "").trim();
+  const birth_place = (placeEl?.value || "").trim();
+  const birth_date = (dateEl?.value || "").trim();
+
+  const rawBmi = (bmiEl?.value ?? "").toString().trim();
+  const bmiNum = rawBmi === "" ? NaN : Number(rawBmi);
+  const rawAge = (ageEl?.value ?? "").toString().trim();
+  const ageNum = rawAge === "" ? NaN : Number(rawAge);
+
+  if (requireIdentity) {
+    if (!patient_name) {
+      errors.push("Nama Lengkap Pasien wajib diisi.");
+      invalidIds.push(nameEl);
+    }
+    if (!birth_place) {
+      errors.push("Tempat Lahir wajib diisi.");
+      invalidIds.push(placeEl);
+    }
+    if (!birth_date) {
+      errors.push("Tanggal Lahir wajib diisi.");
+      invalidIds.push(dateEl);
+    }
+  }
+
+  if (Number.isNaN(bmiNum) || bmiNum < 10 || bmiNum > 95) {
+    errors.push("BMI wajib diisi dengan nilai valid antara 10 – 95 kg/m².");
+    invalidIds.push(bmiEl);
+  }
+  if (Number.isNaN(ageNum) || ageNum < 1 || ageNum > 110) {
+    errors.push("Usia wajib diisi dengan nilai valid antara 1 – 110 tahun.");
+    invalidIds.push(ageEl);
+  }
+
+  return { valid: errors.length === 0, errors, invalidIds, bmiNum, ageNum };
+}
+
+function showFormErrors(errors, invalidIds = []) {
+  const box = document.getElementById("form-error-box");
+  if (!box) return;
+  if (!errors.length) {
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+  invalidIds.forEach((el) => el?.classList.add("input-invalid"));
+  box.innerHTML = `
+    <strong>⚠ Data belum lengkap atau tidak valid:</strong>
+    <ul>${errors.map((e) => `<li>${e}</li>`).join("")}</ul>
+  `;
+  box.style.display = "block";
+}
+
+function renderInvalidPreviewState(errors) {
+  document.getElementById("preview-pct").textContent = "—";
+  setGauge("preview-gauge-arc", 0);
+  const pill = document.getElementById("preview-status-pill");
+  pill.textContent = "DATA BELUM LENGKAP / TIDAK VALID";
+  pill.className = "preview-status-pill is-high";
+  document.getElementById("preview-summary").textContent =
+    errors[0] || "Harap lengkapi indikator medis (BMI 10–95 dan Usia 1–110) dengan nilai yang valid.";
+  const list = document.getElementById("preview-factors-list");
+  list.innerHTML = `
+    <li class="factor-row-item">
+      <span class="factor-dot fdot-danger"></span>
+      <div class="factor-text-col">
+        <span class="factor-title-bold">Input Tidak Valid</span>
+        <span class="factor-desc-clinical">${errors.join(" ")}</span>
+      </div>
+    </li>`;
+}
+
 function getFormPayload(isSubmit = false) {
   const gender = document.querySelector("#seg-gender .seg-btn.active")?.dataset.val || "Female";
   const hypertension = Number(document.querySelector("#seg-hypertension .seg-btn.active")?.dataset.val || 0);
   const heart_disease = Number(document.querySelector("#seg-heart .seg-btn.active")?.dataset.val || 0);
   const smoking_history = document.querySelector("#seg-smoking .seg-btn.active")?.dataset.val || "never";
-  const age = Math.min(110, Math.max(1, Number(document.getElementById("inp-age").value) || 35));
-  const bmi = Math.min(95, Math.max(10, Number(document.getElementById("inp-bmi").value) || 24.0));
-  const HbA1c_level = Number(document.getElementById("inp-hba1c").value) || 5.5;
-  const blood_glucose_level = Number(document.getElementById("inp-glucose").value) || 120;
+  const age = Number(document.getElementById("inp-age").value);
+  const bmi = Number(document.getElementById("inp-bmi").value);
+  const HbA1c_level = Number(document.getElementById("inp-hba1c").value);
+  const blood_glucose_level = Number(document.getElementById("inp-glucose").value);
   const patient_name = (document.getElementById("inp-patient-name")?.value || "").trim();
   const birth_place = (document.getElementById("inp-birth-place")?.value || "").trim();
   const birth_date = (document.getElementById("inp-birth-date")?.value || "").trim();
@@ -411,10 +495,16 @@ function syncFormBadges() {
   hbaEl.style.background = `linear-gradient(to right, #0D5C63 ${hbaPct}%, #DCE8EA ${hbaPct}%)`;
   document.getElementById("form-hba1c-val").textContent = p.HbA1c_level.toFixed(1);
 
-  const bmiInfo = bmiCategory(p.bmi);
+  const bmiValid = !Number.isNaN(p.bmi) && p.bmi >= 10 && p.bmi <= 95;
   const bmiBadge = document.getElementById("form-bmi-badge");
-  bmiBadge.textContent = bmiInfo.label;
-  bmiBadge.className = `status-pill ${bmiInfo.tone === "danger" ? "pill-danger-soft" : bmiInfo.tone === "safe" ? "pill-safe-soft" : "pill-lime"}`;
+  if (!bmiValid) {
+    bmiBadge.textContent = "Tidak Valid";
+    bmiBadge.className = "status-pill pill-danger-soft";
+  } else {
+    const bmiInfo = bmiCategory(p.bmi);
+    bmiBadge.textContent = bmiInfo.label;
+    bmiBadge.className = `status-pill ${bmiInfo.tone === "danger" ? "pill-danger-soft" : bmiInfo.tone === "safe" ? "pill-safe-soft" : "pill-lime"}`;
+  }
 
   // Update 3 right mini cards immediately
   document.getElementById("prev-mini-hba1c").textContent = `${p.HbA1c_level.toFixed(1)}%`;
@@ -446,10 +536,17 @@ function syncFormBadges() {
     mGlu.className = "mini-badge badge-safe";
   }
 
-  document.getElementById("prev-mini-bmi").textContent = p.bmi.toFixed(1);
   const mBmi = document.getElementById("prev-mini-bmi-badge");
-  mBmi.textContent = bmiInfo.label;
-  mBmi.className = `mini-badge ${bmiInfo.tone === "danger" ? "badge-danger" : bmiInfo.tone === "safe" ? "badge-safe" : "badge-soft"}`;
+  if (!bmiValid) {
+    document.getElementById("prev-mini-bmi").textContent = "—";
+    mBmi.textContent = "Tidak Valid";
+    mBmi.className = "mini-badge badge-danger";
+  } else {
+    const bmiInfo = bmiCategory(p.bmi);
+    document.getElementById("prev-mini-bmi").textContent = p.bmi.toFixed(1);
+    mBmi.textContent = bmiInfo.label;
+    mBmi.className = `mini-badge ${bmiInfo.tone === "danger" ? "badge-danger" : bmiInfo.tone === "safe" ? "badge-safe" : "badge-soft"}`;
+  }
 }
 
 function stepAge(delta) {
@@ -550,9 +647,15 @@ function updateLivePreviewUI(data) {
 function scheduleLivePreview() {
   syncFormBadges();
   clearTimeout(previewDebounce);
+  const check = validateFormInputs(false);
+  if (!check.valid) {
+    renderInvalidPreviewState(check.errors);
+    return;
+  }
+  showFormErrors([]);
   previewDebounce = setTimeout(async () => {
     try {
-      const data = await callPredictApi({ ...getFormPayload(), save: false });
+      const data = await callPredictApi(getFormPayload(false));
       updateLivePreviewUI(data);
     } catch (err) {
       console.warn("Live preview API unavailable:", err);
@@ -561,6 +664,14 @@ function scheduleLivePreview() {
 }
 
 async function submitPrediction() {
+  const check = validateFormInputs(true);
+  if (!check.valid) {
+    showFormErrors(check.errors, check.invalidIds);
+    renderInvalidPreviewState(check.errors);
+    document.getElementById("form-error-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  showFormErrors([]);
   const btn = document.getElementById("btn-submit-predict");
   const txt = document.getElementById("btn-submit-text");
   btn.disabled = true;

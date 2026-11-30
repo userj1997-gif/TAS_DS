@@ -173,19 +173,19 @@
             </div>
 
             <div class="input-panel">
-              <div class="input-label">Nama Lengkap Pasien</div>
-              <input type="text" id="inp-patient-name" class="patient-text-input" placeholder="Masukkan nama lengkap pasien (contoh: Ludovikus Andros Saputra)" maxlength="120" />
+              <div class="input-label">Nama Lengkap Pasien <span class="req-star">*</span></div>
+              <input type="text" id="inp-patient-name" class="patient-text-input" placeholder="Masukkan nama lengkap pasien (contoh: Ludovikus Andros Saputra)" maxlength="120" required />
             </div>
 
             <div class="input-row-2">
               <div class="input-panel">
-                <div class="input-label">Tempat Lahir</div>
-                <input type="text" id="inp-birth-place" class="patient-text-input" placeholder="Contoh: Salatiga" maxlength="80" />
+                <div class="input-label">Tempat Lahir <span class="req-star">*</span></div>
+                <input type="text" id="inp-birth-place" class="patient-text-input" placeholder="Contoh: Salatiga" maxlength="80" required />
               </div>
 
               <div class="input-panel">
-                <div class="input-label">Tanggal Lahir</div>
-                <input type="date" id="inp-birth-date" class="patient-text-input" onchange="syncAgeFromBirthDate()" />
+                <div class="input-label">Tanggal Lahir <span class="req-star">*</span></div>
+                <input type="date" id="inp-birth-date" class="patient-text-input" onchange="syncAgeFromBirthDate()" required />
               </div>
             </div>
 
@@ -301,6 +301,9 @@
                 <button type="button" class="seg-btn" data-val="No Info">Tidak Ada Info</button>
               </div>
             </div>
+
+            <!-- Validation Warning Box -->
+            <div id="form-error-box" class="form-error-box" style="display:none;" role="alert"></div>
 
             <!-- Submit CTA -->
             <button type="button" class="btn-submit-full" id="btn-submit-predict" onclick="submitPrediction()">
