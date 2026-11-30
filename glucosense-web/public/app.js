@@ -34,10 +34,10 @@ let trendVolumeChart = null;
 let trendClinicalChart = null;
 let previewDebounce = null;
 let healthInfo = {
-  model_name: "XGBoost (Tuning)",
-  model_full_name: "XGBoost Classifier (Tuning: lr=0.1, depth=3, n_est=200)",
-  accuracy_pct: 92.32,
-  metrics: { accuracy: 0.9232, precision: 0.5395, recall: 0.8827, f1_score: 0.6696, roc_auc: 0.9781, pr_auc: 0.8851 },
+  model_name: "XGBoost (Hyper Tuning)",
+  model_full_name: "XGBoost Classifier (Hyper Tuning: lr=0.05, depth=6, n_est=150, sub=0.75, col=0.7, mcw=5, lam=2.0)",
+  accuracy_pct: 92.44,
+  metrics: { accuracy: 0.9244, precision: 0.544, recall: 0.8815, f1_score: 0.6728, roc_auc: 0.9776, pr_auc: 0.8835 },
 };
 
 // ==================== STORAGE HELPERS ====================
@@ -1142,7 +1142,7 @@ function openPeriodPdfReport(days) {
 
     <div class="a4-footer">
       <div class="a4-disclaimer-box">
-        <strong>PERHATIAN:</strong> Laporan ini disusun otomatis dari data skrining awal GlucoSense (${healthInfo.model_name || "XGBoost (Tuning)"}) dan <strong>BUKAN</strong> merupakan pengganti diagnosis medis profesional.
+        <strong>PERHATIAN:</strong> Laporan ini disusun otomatis dari data skrining awal GlucoSense (${healthInfo.model_name || "XGBoost (Hyper Tuning)"}) dan <strong>BUKAN</strong> merupakan pengganti diagnosis medis profesional.
       </div>
     </div>
   `;

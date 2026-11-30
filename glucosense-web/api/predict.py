@@ -64,8 +64,8 @@ def load_artifact() -> dict[str, Any]:
     else:
         _ARTIFACT = {
             "model": loaded,
-            "model_name": "XGBoost (Tuning)",
-            "model_full_name": "XGBoost Classifier (Tuning: lr=0.1, depth=3, n_est=200)",
+            "model_name": "XGBoost (Hyper Tuning)",
+            "model_full_name": "XGBoost Classifier (Hyper Tuning: lr=0.05, depth=6, n_est=150, sub=0.75, col=0.7, mcw=5, lam=2.0)",
             "threshold": 0.5,
             "features": [
                 "gender",
