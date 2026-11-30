@@ -607,7 +607,12 @@ function renderResultView(rawRec) {
   }`;
 
   document.getElementById("res-summary").textContent = rec.summary;
-  document.getElementById("res-profile-line").textContent = `${genderId(inp.gender)} • ${Math.round(inp.age)} Tahun • BMI ${Number(inp.bmi).toFixed(1)}`;
+  const pm = getPatientMeta(rec);
+  const resProfEl = document.getElementById("res-profile-line");
+  const baseLine = `${genderId(inp.gender)} &bull; ${Math.round(inp.age)} Tahun &bull; BMI ${Number(inp.bmi).toFixed(1)}`;
+  resProfEl.innerHTML = pm.name
+    ? `<div style="font-size:15px;font-weight:800;color:#FFFFFF;margin-bottom:2px;">${pm.name}</div>${pm.ttl ? `<div style="font-size:11.5px;color:rgba(255,255,255,0.78);margin-bottom:4px;">${pm.ttl}</div>` : ""}<div>${baseLine}</div>`
+    : baseLine;
   document.getElementById("res-advice-pill").textContent = rec.advice_pill;
 
   // 6 Indicator rows
@@ -676,9 +681,10 @@ function openPdfPreview(record) {
 
   const gaugeDash = GAUGE_CIRCUMFERENCE * (1 - Math.min(100, Math.max(0, rec.probability_pct)) / 100);
 
+  const pm = getPatientMeta(rec);
   const sheetEl = document.getElementById("a4-sheet-content");
   sheetEl.classList.remove("a4-sheet-multi");
-  document.title = DEFAULT_PAGE_TITLE;
+  document.title = pm.name ? `Laporan_GlucoSense_${pm.name.replace(/\s+/g, "_")}` : DEFAULT_PAGE_TITLE;
   sheetEl.innerHTML = `
     <div class="a4-head">
       <div class="a4-brand">
@@ -699,6 +705,10 @@ function openPdfPreview(record) {
       </div>
     </div>
 
+    ${pm.name || pm.ttl ? `<div class="a4-profile-bar" style="margin-bottom:8px;">
+      <div>Nama Lengkap<strong>${pm.name || "-"}</strong></div>
+      <div>Tempat, Tanggal Lahir<strong>${pm.ttl || "-"}</strong></div>
+    </div>` : ""}
     <div class="a4-profile-bar">
       <div>Jenis Kelamin<strong>${genderId(inp.gender)}</strong></div>
       <div>Usia<strong>${Math.round(inp.age)} Tahun</strong></div>
