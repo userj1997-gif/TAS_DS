@@ -377,6 +377,20 @@ def _build_api_bridge_js(bundle: dict[str, Any], db_items: list[dict[str, Any]],
     }}
     if (url.endsWith("/api/predict")) {{
       const body = init && init.body ? JSON.parse(init.body) : {{}};
+      const ageVal = Number(body.age);
+      const bmiVal = Number(body.bmi);
+      if (Number.isNaN(bmiVal) || bmiVal < 10 || bmiVal > 95 || Number.isNaN(ageVal) || ageVal < 1 || ageVal > 110) {{
+        return new Response(
+          JSON.stringify({{ detail: "Input tidak valid: BMI harus 10–95 kg/m² dan Usia harus 1–110 tahun." }}),
+          {{ status: 422, headers: {{ "Content-Type": "application/json" }} }}
+        );
+      }}
+      if (body.save === true && (!String(body.patient_name || "").trim() || !String(body.birth_place || "").trim() || !String(body.birth_date || "").trim())) {{
+        return new Response(
+          JSON.stringify({{ detail: "Nama Lengkap Pasien, Tempat Lahir, dan Tanggal Lahir wajib diisi." }}),
+          {{ status: 422, headers: {{ "Content-Type": "application/json" }} }}
+        );
+      }}
       const payload = buildPredictionResponse(body);
       // Only persist to TiDB Cloud when user explicitly submits (not on live slider preview)
       if (DB_CONFIGURED && body.save !== false) {{
