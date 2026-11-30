@@ -428,21 +428,21 @@ function showFormErrors(errors, invalidIds = []) {
   box.style.display = "block";
 }
 
-function renderInvalidPreviewState(errors) {
+function renderInvalidPreviewState() {
   document.getElementById("preview-pct").textContent = "—";
   setGauge("preview-gauge-arc", 0);
   const pill = document.getElementById("preview-status-pill");
-  pill.textContent = "DATA BELUM LENGKAP / TIDAK VALID";
+  pill.textContent = "PRATINJAU MENUNGGU INPUT VALID";
   pill.className = "preview-status-pill is-high";
   document.getElementById("preview-summary").textContent =
-    errors[0] || "Harap lengkapi indikator medis (BMI 10–95 dan Usia 1–110) dengan nilai yang valid.";
+    "Masukkan nilai BMI (10–95 kg/m²) dan Usia (1–110 tahun) yang valid untuk menampilkan estimasi risiko.";
   const list = document.getElementById("preview-factors-list");
   list.innerHTML = `
     <li class="factor-row-item">
       <span class="factor-dot fdot-danger"></span>
       <div class="factor-text-col">
-        <span class="factor-title-bold">Input Tidak Valid</span>
-        <span class="factor-desc-clinical">${errors.join(" ")}</span>
+        <span class="factor-title-bold">Menunggu Indikator Medis Valid</span>
+        <span class="factor-desc-clinical">Periksa kembali kolom BMI dan Usia pada formulir di sebelah kiri.</span>
       </div>
     </li>`;
 }
@@ -649,7 +649,7 @@ function scheduleLivePreview() {
   clearTimeout(previewDebounce);
   const check = validateFormInputs(false);
   if (!check.valid) {
-    renderInvalidPreviewState(check.errors);
+    renderInvalidPreviewState();
     return;
   }
   showFormErrors([]);
@@ -667,7 +667,8 @@ async function submitPrediction() {
   const check = validateFormInputs(true);
   if (!check.valid) {
     showFormErrors(check.errors, check.invalidIds);
-    renderInvalidPreviewState(check.errors);
+    const medicalCheck = validateFormInputs(false);
+    if (!medicalCheck.valid) renderInvalidPreviewState();
     document.getElementById("form-error-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
