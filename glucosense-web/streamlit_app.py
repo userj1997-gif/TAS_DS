@@ -105,8 +105,10 @@ def export_joblib_bundle(model_mtime: float, model_size: int) -> dict[str, Any]:
     model = art["model"]
     pre = model.named_steps["preprocessor"]
     clf = model.named_steps["classifier"]
-    scaler = pre.named_transformers_["num"].named_steps["scaler"]
-    ohe = pre.named_transformers_["cat"].named_steps["onehot"]
+    num_pipe = pre.named_transformers_.get("numerik") or pre.named_transformers_["num"]
+    cat_pipe = pre.named_transformers_.get("kategori") or pre.named_transformers_["cat"]
+    scaler = num_pipe.named_steps["scaler"]
+    ohe = cat_pipe.named_steps["onehot"]
 
     booster = clf.get_booster()
     cfg = json.loads(booster.save_config())
