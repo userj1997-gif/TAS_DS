@@ -81,7 +81,7 @@ st.markdown(
 
 
 @st.cache_resource
-def export_joblib_bundle() -> dict[str, Any]:
+def export_joblib_bundle(model_mtime: float, model_size: int) -> dict[str, Any]:
     """Load glucosense_grand_champion.joblib and export exact XGBoost trees + scaler + OHE."""
     loaded = joblib.load(MODEL_PATH)
     if isinstance(loaded, dict) and "model" in loaded:
@@ -189,10 +189,11 @@ def _build_api_bridge_js(bundle: dict[str, Any], db_items: list[dict[str, Any]],
     const t0 = performance.now();
     const prob = predictProb(req);
     const prob_pct = Math.round(prob * 1000) / 10;
+    const thr_pct = Math.round(MODEL.threshold * 1000) / 10;
     const prediction = prob >= MODEL.threshold ? 1 : 0;
 
     let risk_tier, risk_badge, short_status, advice_pill, summary;
-    if (prob_pct >= 50.0) {{
+    if (prob_pct >= thr_pct) {{
       risk_tier = "high";
       risk_badge = "TERINDIKASI DIABETES — RISIKO TINGGI";
       short_status = `Risiko Tinggi (${{prob_pct.toFixed(1)}}%)`;
@@ -209,7 +210,7 @@ def _build_api_bridge_js(bundle: dict[str, Any], db_items: list[dict[str, Any]],
       risk_badge = "TIDAK DIABETES — RISIKO RENDAH";
       short_status = `Risiko Rendah (${{prob_pct.toFixed(1)}}%)`;
       advice_pill = "Saran: Pertahankan Gaya Hidup Sehat";
-      summary = "Profil klinis saat ini berada di bawah ambang risiko diabetes (50%). Pertahankan pola makan seimbang, berat badan ideal, dan pemeriksaan kesehatan rutin.";
+      summary = `Profil klinis saat ini berada di bawah ambang risiko diabetes (${{thr_pct.toFixed(1)}}%). Pertahankan pola makan seimbang, berat badan ideal, dan pemeriksaan kesehatan rutin.`;
     }}
 
     const hba1c = Number(req.HbA1c_level);
@@ -364,7 +365,7 @@ def _build_api_bridge_js(bundle: dict[str, Any], db_items: list[dict[str, Any]],
         status: "ok",
         model_name: MODEL.model_name,
         model_full_name: MODEL.model_full_name,
-        accuracy_pct: Math.round((MODEL.metrics.accuracy || 0.9232) * 10000) / 100,
+        accuracy_pct: Math.round((MODEL.metrics.accuracy || 0.9374) * 10000) / 100,
         metrics: MODEL.metrics,
         threshold: MODEL.threshold,
         db_configured: DB_CONFIGURED,
@@ -413,7 +414,8 @@ def build_full_spa_html() -> str:
     seed_js = (PUBLIC_DIR / "seed_history.js").read_text(encoding="utf-8") if (PUBLIC_DIR / "seed_history.js").is_file() else ""
     app_js = (PUBLIC_DIR / "app.js").read_text(encoding="utf-8")
 
-    bundle = export_joblib_bundle()
+    st_stat = MODEL_PATH.stat()
+    bundle = export_joblib_bundle(st_stat.st_mtime, st_stat.st_size)
     db_ok = is_db_configured()
     db_items: list[dict[str, Any]] = []
     if db_ok:

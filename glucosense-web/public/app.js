@@ -1726,12 +1726,12 @@ function exportHistoryCsv() {
 function openInfoModal() {
   const m = healthInfo.metrics || {};
   document.getElementById("info-metrics-grid").innerHTML = `
-    <div class="im-box"><div class="im-lbl">Accuracy</div><div class="im-val">${(Number(m.accuracy || 0.9311) * 100).toFixed(2)}%</div></div>
-    <div class="im-box"><div class="im-lbl">F1-Score (Kelas 1)</div><div class="im-val">${Number(m.f1_score || 0.6846).toFixed(4)}</div></div>
-    <div class="im-box"><div class="im-lbl">Recall (Sensitivitas)</div><div class="im-val">${(Number(m.recall || 0.8473) * 100).toFixed(2)}%</div></div>
-    <div class="im-box"><div class="im-lbl">Precision</div><div class="im-val">${(Number(m.precision || 0.5743) * 100).toFixed(2)}%</div></div>
-    <div class="im-box"><div class="im-lbl">ROC-AUC</div><div class="im-val">${Number(m.roc_auc || 0.9753).toFixed(4)}</div></div>
-    <div class="im-box"><div class="im-lbl">PR-AUC</div><div class="im-val">${Number(m.pr_auc || 0.8781).toFixed(4)}</div></div>
+    <div class="im-box"><div class="im-lbl">Accuracy</div><div class="im-val">${(Number(m.accuracy || 0.9374) * 100).toFixed(2)}%</div></div>
+    <div class="im-box"><div class="im-lbl">F1-Score (Kelas 1)</div><div class="im-val">${Number(m.f1_score || 0.7068).toFixed(4)}</div></div>
+    <div class="im-box"><div class="im-lbl">Recall (Sensitivitas)</div><div class="im-val">${(Number(m.recall || 0.8550) * 100).toFixed(2)}%</div></div>
+    <div class="im-box"><div class="im-lbl">Precision</div><div class="im-val">${(Number(m.precision || 0.6024) * 100).toFixed(2)}%</div></div>
+    <div class="im-box"><div class="im-lbl">ROC-AUC</div><div class="im-val">${Number(m.roc_auc || 0.9780).toFixed(4)}</div></div>
+    <div class="im-box"><div class="im-lbl">PR-AUC</div><div class="im-val">${Number(m.pr_auc || 0.8849).toFixed(4)}</div></div>
   `;
   document.getElementById("modal-info").classList.add("open");
 }
