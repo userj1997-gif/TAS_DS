@@ -90,15 +90,15 @@ def export_joblib_bundle() -> dict[str, Any]:
         art = {
             "model": loaded,
             "model_name": "XGBoost (Hyper Tuning)",
-            "model_full_name": "XGBoost Classifier (Hyper Tuning: lr=0.05, depth=6, n_est=150, sub=0.75, col=0.7, mcw=5, lam=2.0)",
-            "threshold": 0.5,
+            "model_full_name": "XGBoost Classifier (Hyper Tuning: lr=0.05, depth=6, n_est=150, sub=0.75, col=0.7, mcw=5, lam=2.0, thr=0.5581)",
+            "threshold": 0.5581,
             "metrics": {
-                "accuracy": 0.9232,
-                "precision": 0.5395,
-                "recall": 0.8827,
-                "f1_score": 0.6696,
-                "roc_auc": 0.9781,
-                "pr_auc": 0.8851,
+                "accuracy": 0.9374,
+                "precision": 0.6024,
+                "recall": 0.8550,
+                "f1_score": 0.7068,
+                "roc_auc": 0.9780,
+                "pr_auc": 0.8849,
             },
         }
 

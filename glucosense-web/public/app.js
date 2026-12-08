@@ -35,9 +35,9 @@ let trendClinicalChart = null;
 let previewDebounce = null;
 let healthInfo = {
   model_name: "XGBoost (Hyper Tuning)",
-  model_full_name: "XGBoost Classifier (Hyper Tuning: lr=0.05, depth=6, n_est=150, sub=0.75, col=0.7, mcw=5, lam=2.0)",
-  accuracy_pct: 92.44,
-  metrics: { accuracy: 0.9244, precision: 0.544, recall: 0.8815, f1_score: 0.6728, roc_auc: 0.9776, pr_auc: 0.8835 },
+  model_full_name: "XGBoost Classifier (Hyper Tuning: lr=0.05, depth=6, n_est=150, sub=0.75, col=0.7, mcw=5, lam=2.0, thr=0.5581)",
+  accuracy_pct: 93.74,
+  metrics: { accuracy: 0.9374, precision: 0.6024, recall: 0.855, f1_score: 0.7068, roc_auc: 0.978, pr_auc: 0.8849 },
 };
 
 // ==================== STORAGE HELPERS ====================

@@ -65,8 +65,8 @@ def load_artifact() -> dict[str, Any]:
         _ARTIFACT = {
             "model": loaded,
             "model_name": "XGBoost (Hyper Tuning)",
-            "model_full_name": "XGBoost Classifier (Hyper Tuning: lr=0.05, depth=6, n_est=150, sub=0.75, col=0.7, mcw=5, lam=2.0)",
-            "threshold": 0.5,
+            "model_full_name": "XGBoost Classifier (Hyper Tuning: lr=0.05, depth=6, n_est=150, sub=0.75, col=0.7, mcw=5, lam=2.0, thr=0.5581)",
+            "threshold": 0.5581,
             "features": [
                 "gender",
                 "age",
@@ -78,12 +78,12 @@ def load_artifact() -> dict[str, Any]:
                 "blood_glucose_level",
             ],
             "metrics": {
-                "accuracy": 0.9232,
-                "precision": 0.5395,
-                "recall": 0.8827,
-                "f1_score": 0.6696,
-                "roc_auc": 0.9781,
-                "pr_auc": 0.8851,
+                "accuracy": 0.9374,
+                "precision": 0.6024,
+                "recall": 0.8550,
+                "f1_score": 0.7068,
+                "roc_auc": 0.9780,
+                "pr_auc": 0.8849,
             },
         }
     return _ARTIFACT
@@ -193,10 +193,13 @@ def _compute_xgb_contribs(model: Any, row: pd.DataFrame) -> dict[str, float]:
 
 
 def _build_clinical_analysis(
-    req: PredictRequest, prob_pct: float, xgb_contribs: dict[str, float] | None = None
+    req: PredictRequest,
+    prob_pct: float,
+    xgb_contribs: dict[str, float] | None = None,
+    threshold_pct: float = 55.8,
 ) -> dict[str, Any]:
-    # Risk tier classification
-    if prob_pct >= 50.0:
+    # Risk tier classification (aligned with model decision threshold)
+    if prob_pct >= threshold_pct:
         risk_tier = "high"
         risk_badge = "TERINDIKASI DIABETES — RISIKO TINGGI"
         short_status = f"Risiko Tinggi ({prob_pct:.1f}%)"
@@ -220,7 +223,7 @@ def _build_clinical_analysis(
         short_status = f"Risiko Rendah ({prob_pct:.1f}%)"
         advice_pill = "Saran: Pertahankan Gaya Hidup Sehat"
         summary = (
-            "Profil klinis saat ini berada di bawah ambang risiko diabetes (50%). "
+            f"Profil klinis saat ini berada di bawah ambang risiko diabetes ({threshold_pct:.1f}%). "
             "Pertahankan pola makan seimbang, berat badan ideal, dan pemeriksaan kesehatan rutin."
         )
 
@@ -666,7 +669,9 @@ def predict(req: PredictRequest) -> dict[str, Any]:
         pred_class = int(prob >= threshold)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
-        clinical = _build_clinical_analysis(req, prob_pct, xgb_contribs=xgb_contribs)
+        clinical = _build_clinical_analysis(
+            req, prob_pct, xgb_contribs=xgb_contribs, threshold_pct=round(threshold * 100.0, 1)
+        )
         from datetime import datetime, timedelta, timezone
         wib = timezone(timedelta(hours=7))
         now = datetime.now(wib)
